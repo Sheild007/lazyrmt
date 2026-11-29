@@ -26,3 +26,31 @@ def fake_input():
 
     virtual = VirtualInput(FakeDevice(log, "kbd"), FakeDevice(log, "mouse"), copy=copy)
     return virtual, log, pasted
+
+
+class FakeAudio:
+    def __init__(self):
+        self.calls = []
+
+    async def state(self):
+        return {"volume": 0.5, "muted": False, "mic_muted": False}
+
+    async def set_volume(self, level):
+        self.calls.append(("volume", level))
+
+    async def toggle_mute(self):
+        self.calls.append(("mute",))
+
+    async def toggle_mic_mute(self):
+        self.calls.append(("mic_mute",))
+
+
+class FakeGuard:
+    def __init__(self, allowed=True):
+        self.allowed = allowed
+
+    def input_allowed(self):
+        return self.allowed
+
+    async def run(self):
+        pass

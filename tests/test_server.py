@@ -1,0 +1,182 @@
+import asyncio
+
+import pytest
+from aiohttp import WSMsgType, WSServerHandshakeError
+from aiohttp.test_utils import TestClient, TestServer
+from evdev import ecodes as e
+
+from server.auth import Auth
+from server.main import UNAUTHORIZED, create_app, host_allowed
+from server.remote import Remote
+from tests.fakes import FakeAudio, FakeGuard, fake_input
+
+NAMES = frozenset({"localhost", "fedora", "fedora.local"})
+
+
+@pytest.mark.parametrize(
+    "host", ["192.168.8.101:8765", "localhost:8765", "Fedora.local:8765", "[fe80::1]:8765"]
+)
+def test_own_addresses_are_allowed(host):
+    assert host_allowed(host, NAMES)
+
+
+@pytest.mark.parametrize("host", ["evil.example:8765", "fedora.local.evil.example", "", "[bad"])
+def test_foreign_host_names_are_refused(host):
+    assert not host_allowed(host, NAMES)
+
+
+class Rig:
+    def __init__(self, tmp_path):
+        self.virtual, self.log, self.pasted = fake_input()
+        self.audio = FakeAudio()
+        self.guard = FakeGuard()
+        self.auth = Auth(tmp_path)
+        self.remote = Remote(self.virtual, self.audio, self.guard)
+
+    async def __aenter__(self):
+        self.client = TestClient(TestServer(create_app(self.remote, self.auth, "fedora")))
+        await self.client.start_server()
+        self.origin = {"Origin": f"http://127.0.0.1:{self.client.port}"}
+        return self
+
+    async def __aexit__(self, *_):
+        await self.client.close()
+
+    async def connect(self, token=None):
+        token = token or self.auth.redeem(self.auth.start_pairing(), "test")
+        ws = await self.client.ws_connect("/ws", headers=self.origin)
+        await ws.send_json({"t": "auth", "token": token})
+        return ws
+
+
+@pytest.fixture
+async def rig(tmp_path):
+    async with Rig(tmp_path) as running:
+        yield running
+
+
+async def reply(ws, kind):
+    while True:
+        message = await ws.receive_json(timeout=3)
+        if message["t"] == kind:
+            return message
+
+
+async def settle(ws):
+    """Wait until everything sent so far has been handled."""
+    await ws.send_json({"t": "marker"})
+    await reply(ws, "error")
+
+
+async def test_pairing_over_http(rig):
+    code = rig.auth.start_pairing()
+    response = await rig.client.post("/api/pair", json={"code": code}, headers=rig.origin)
+    assert response.status == 200
+    assert rig.auth.check((await response.json())["token"])
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [{}, {"Origin": "http://evil.example"}, {"Origin": "null"}],
+)
+async def test_pairing_refuses_other_origins(rig, headers):
+    code = rig.auth.start_pairing()
+    response = await rig.client.post("/api/pair", json={"code": code}, headers=headers)
+    assert response.status == 403
+
+
+async def test_foreign_host_header_is_refused(rig):
+    response = await rig.client.get("/", headers={"Host": "evil.example"})
+    assert response.status == 403
+
+
+async def test_websocket_refuses_other_origins(rig):
+    with pytest.raises(WSServerHandshakeError):
+        await rig.client.ws_connect("/ws", headers={"Origin": "http://evil.example"})
+
+
+async def test_unpaired_phone_can_do_nothing(rig):
+    ws = await rig.connect(token="made-up")
+    await ws.send_json({"t": "click"})
+    message = await ws.receive(timeout=3)
+    assert message.type == WSMsgType.CLOSE and message.data == UNAUTHORIZED
+    assert rig.log == []
+
+
+async def test_pointer_works_when_unlocked(rig):
+    ws = await rig.connect()
+    await ws.send_json({"t": "move", "dx": 3, "dy": 0})
+    await settle(ws)
+    assert ("mouse", e.EV_REL, e.REL_X, 3) in rig.log
+
+
+async def test_locked_laptop_accepts_only_audio(rig):
+    rig.guard.allowed = False
+    ws = await rig.connect()
+    for message in (
+        {"t": "move", "dx": 3, "dy": 3},
+        {"t": "click"},
+        {"t": "key", "keys": ["enter"]},
+        {"t": "text", "insert": "secret", "backspace": 2},
+        {"t": "volume", "level": 0.2},
+    ):
+        await ws.send_json(message)
+    await settle(ws)
+    assert rig.log == [] and rig.pasted == []
+    assert rig.audio.calls == [("volume", 0.2)]
+
+
+async def test_typing_stops_when_the_laptop_locks(rig):
+    remaining = [4]
+
+    def allowed():
+        remaining[0] -= 1
+        return remaining[0] >= 0
+
+    rig.guard.input_allowed = allowed
+    ws = await rig.connect()
+    await ws.send_json({"t": "text", "insert": "abcdefgh"})
+    await settle(ws)
+    pressed = [code for _, kind, code, value in rig.log if kind == e.EV_KEY and value == 1]
+    assert 0 < len(pressed) < 8
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        {"t": "shell", "cmd": "id"},
+        {"t": "move", "dx": "1", "dy": 0},
+        {"t": "key", "keys": []},
+        {"t": "text", "insert": "x" * 3000},
+        {"t": "text", "backspace": -1},
+        {"t": "button", "button": "nope", "down": True},
+        [1, 2],
+    ],
+)
+async def test_bad_messages_do_nothing(rig, message):
+    ws = await rig.connect()
+    await ws.send_json(message)
+    assert (await reply(ws, "error"))["message"]
+    assert rig.log == []
+
+
+async def test_disconnect_releases_a_held_button(rig):
+    ws = await rig.connect()
+    await ws.send_json({"t": "button", "button": "left", "down": True})
+    await settle(ws)
+    await ws.close()
+    await asyncio.sleep(0.1)
+    assert rig.log[-1] == ("mouse", e.EV_KEY, e.BTN_LEFT, 0)
+
+
+async def test_unpairing_closes_a_live_connection(rig):
+    ws = await rig.connect()
+    await reply(ws, "state")
+    rig.auth.unpair_all()
+    await ws.send_json({"t": "click"})
+    while True:
+        message = await ws.receive(timeout=3)
+        if message.type != WSMsgType.TEXT:
+            break
+    assert message.data == UNAUTHORIZED
+    assert rig.log == []

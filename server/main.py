@@ -1,0 +1,189 @@
+"""HTTP and WebSocket server for the phone."""
+
+import asyncio
+import ipaddress
+import json
+import logging
+import socket
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from aiohttp import WSMsgType, web
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+
+AUTH_TIMEOUT = 5
+# aiohttp drops the connection if a ping goes unanswered for half this long, so
+# a phone that vanishes mid-drag is noticed within about three seconds.
+HEARTBEAT = 2.0
+STATE_INTERVAL = 1.0
+# Pointer messages arrive many times a second and do not change anything shown
+# on the phone, so they do not trigger a state update.
+SILENT = frozenset({"move", "scroll"})
+UNAUTHORIZED = 4401  # private WebSocket close code, mirrors HTTP 401
+
+HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' https: data:; "
+        "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    # Without this an installed app can keep running old files after an update.
+    "Cache-Control": "no-cache",
+}
+
+REMOTE = web.AppKey("remote", object)
+AUTH = web.AppKey("auth", object)
+HOSTNAMES = web.AppKey("hostnames", frozenset)
+
+log = logging.getLogger("phone-remote")
+
+
+def host_allowed(header, hostnames):
+    """Accept IP addresses and this computer's own names.
+
+    This blocks DNS rebinding, where a website points its own domain at a
+    local address; such a request carries that domain in the Host header.
+    """
+    try:
+        host = urlsplit(f"//{header}").hostname or ""
+    except ValueError:
+        return False
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return host.rstrip(".") in hostnames
+
+
+def same_origin(request):
+    origin = urlsplit(request.headers.get("Origin", ""))
+    return origin.scheme in ("http", "https") and origin.netloc == request.headers.get("Host")
+
+
+@web.middleware
+async def check_source(request, handler):
+    if not host_allowed(request.headers.get("Host", ""), request.app[HOSTNAMES]):
+        raise web.HTTPForbidden(text="unknown host name")
+    # Browsers attach Origin to POSTs and WebSocket handshakes, which is how a
+    # request started by some other website is recognised.
+    if (request.method != "GET" or request.path == "/ws") and not same_origin(request):
+        raise web.HTTPForbidden(text="cross-origin request")
+    return await handler(request)
+
+
+async def add_headers(_request, response):
+    response.headers.update(HEADERS)
+
+
+async def index(_request):
+    return web.FileResponse(WEB / "index.html")
+
+
+async def pair(request):
+    if request.content_type != "application/json":
+        raise web.HTTPUnsupportedMediaType()
+    try:
+        body = await request.json()
+        code, name = body["code"], body.get("name", "phone")
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise web.HTTPBadRequest(text="expected a JSON object with a code") from None
+    token = request.app[AUTH].redeem(code, name)
+    if token is None:
+        raise web.HTTPForbidden(text="wrong or expired code")
+    log.info("paired a new device")
+    return web.json_response({"token": token})
+
+
+async def _receive_token(ws):
+    try:
+        message = await ws.receive_json(timeout=AUTH_TIMEOUT)
+        return message["token"] if message["t"] == "auth" else None
+    except (asyncio.TimeoutError, TypeError, ValueError, KeyError):
+        return None
+
+
+async def websocket(request):
+    remote, auth = request.app[REMOTE], request.app[AUTH]
+    ws = web.WebSocketResponse(heartbeat=HEARTBEAT, max_msg_size=64 * 1024)
+    await ws.prepare(request)
+    token = await _receive_token(ws)
+    if not auth.check(token):
+        await ws.close(code=UNAUTHORIZED, message=b"not paired")
+        return ws
+
+    queue, changed = asyncio.Queue(), asyncio.Event()
+
+    async def push_state():
+        while not ws.closed:
+            if not auth.check(token):  # unpaired while connected
+                await ws.close(code=UNAUTHORIZED, message=b"not paired")
+                return
+            changed.clear()
+            await ws.send_json({"t": "state", **await remote.state()})
+            try:
+                await asyncio.wait_for(changed.wait(), STATE_INTERVAL)
+            except asyncio.TimeoutError:
+                pass
+
+    async def work():
+        while True:
+            message = await queue.get()
+            if not auth.check(token):
+                await ws.close(code=UNAUTHORIZED, message=b"not paired")
+                return
+            try:
+                done = await remote.handle(message)
+            except (ValueError, OSError) as error:
+                await ws.send_json({"t": "error", "message": str(error)})
+                continue
+            except Exception:
+                log.exception("action failed")
+                await ws.send_json({"t": "error", "message": "that did not work"})
+                continue
+            if not done or message["t"] not in SILENT:
+                changed.set()
+
+    # Actions run beside the receive loop: while a long text is being typed the
+    # connection must still read pings, or the heartbeat would drop it.
+    tasks = [asyncio.create_task(push_state()), asyncio.create_task(work())]
+    try:
+        async for received in ws:
+            if received.type != WSMsgType.TEXT:
+                continue
+            try:
+                queue.put_nowait(json.loads(received.data))
+            except ValueError:
+                await ws.send_json({"t": "error", "message": "invalid message"})
+    finally:
+        for task in tasks:
+            task.cancel()
+        # Must happen before any await: aiohttp cancels this handler when the
+        # client disconnects, which would skip everything after the next await
+        # and leave a mouse button or modifier stuck down.
+        remote.input.release_all()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    return ws
+
+
+def create_app(remote, auth, hostname=None):
+    name = (hostname or socket.gethostname()).lower()
+    app = web.Application(middlewares=[check_source], client_max_size=16 * 1024)
+    app[REMOTE] = remote
+    app[AUTH] = auth
+    app[HOSTNAMES] = frozenset({"localhost", name, f"{name.split('.')[0]}.local"})
+    app.on_response_prepare.append(add_headers)
+    app.router.add_get("/", index)
+    app.router.add_post("/api/pair", pair)
+    app.router.add_get("/ws", websocket)
+    app.router.add_static("/static", WEB)
+
+    async def watch_lock(_app):
+        task = asyncio.create_task(remote.guard.run())
+        yield
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+    app.cleanup_ctx.append(watch_lock)
+    return app

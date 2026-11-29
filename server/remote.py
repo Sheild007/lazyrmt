@@ -1,0 +1,102 @@
+"""Turns messages from the phone into actions on the laptop."""
+
+import math
+
+# Largest pointer or scroll step in one message; anything bigger is a bug or an
+# attempt to misbehave. Arbitrary, far above a real finger movement.
+MAX_STEP = 2000
+MAX_TEXT = 2000
+MAX_CHORD = 5
+
+# Everything else needs an unlocked laptop, so a new action is blocked on the
+# lock screen unless someone deliberately adds it here.
+ALLOWED_WHILE_LOCKED = frozenset({"volume", "mute", "mic_mute"})
+
+
+class Remote:
+    def __init__(self, virtual_input, audio, guard):
+        self.input = virtual_input
+        self.audio = audio
+        self.guard = guard
+        self._actions = {
+            "move": self._move,
+            "scroll": self._scroll,
+            "button": self._button,
+            "click": self._click,
+            "key": self._key,
+            "text": self._text,
+            "volume": self._volume,
+            "mute": self._mute,
+            "mic_mute": self._mic_mute,
+        }
+
+    async def handle(self, message):
+        """Run one action. Returns False if the lock guard refused it."""
+        if not isinstance(message, dict) or message.get("t") not in self._actions:
+            raise ValueError("unknown action")
+        kind = message["t"]
+        if kind not in ALLOWED_WHILE_LOCKED and not self.guard.input_allowed():
+            return False
+        await self._actions[kind](message)
+        return True
+
+    async def state(self):
+        state = {"locked": not self.guard.input_allowed()}
+        try:
+            state["audio"] = await self.audio.state()
+        except (OSError, ValueError):
+            state["audio"] = None
+        return state
+
+    async def _move(self, message):
+        self.input.move(_step(message, "dx"), _step(message, "dy"))
+
+    async def _scroll(self, message):
+        self.input.scroll(_step(message, "dx"), _step(message, "dy"))
+
+    async def _button(self, message):
+        self.input.button(message.get("button"), message.get("down") is True)
+
+    async def _click(self, message):
+        self.input.click(message.get("button", "left"))
+
+    async def _key(self, message):
+        keys = message.get("keys")
+        if not isinstance(keys, list) or not 0 < len(keys) <= MAX_CHORD:
+            raise ValueError("keys must be a short list")
+        self.input.tap(*keys)
+
+    async def _text(self, message):
+        """Apply an edit made on the phone: delete from the end, then type."""
+        backspaces = message.get("backspace", 0)
+        text = message.get("insert", "")
+        if not isinstance(backspaces, int) or not 0 <= backspaces <= MAX_TEXT:
+            raise ValueError("bad backspace count")
+        if not isinstance(text, str) or len(text) > MAX_TEXT:
+            raise ValueError("text is too long")
+        for _ in range(backspaces):
+            if not self.guard.input_allowed():
+                return
+            await self.input.press_slowly("backspace")
+        if text:
+            await self.input.type_text(text, still_allowed=self.guard.input_allowed)
+
+    async def _volume(self, message):
+        await self.audio.set_volume(_number(message, "level"))
+
+    async def _mute(self, message):
+        await self.audio.toggle_mute()
+
+    async def _mic_mute(self, message):
+        await self.audio.toggle_mic_mute()
+
+
+def _number(message, key):
+    value = message.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"{key} must be a number")
+    return value
+
+
+def _step(message, key):
+    return min(max(_number(message, key), -MAX_STEP), MAX_STEP)
