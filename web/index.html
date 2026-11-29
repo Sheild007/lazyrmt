@@ -1,2 +1,46 @@
 <!doctype html>
-<title>Phone Remote</title>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover is required for env(safe-area-inset-*) to be non-zero;
+       interactive-widget makes Android shrink the layout for its keyboard. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Remote">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <title>Remote</title>
+  <link rel="stylesheet" href="static/style.css">
+  <script type="module" src="static/app.js"></script>
+</head>
+<body>
+  <section id="pair" class="screen pair" hidden>
+    <svg class="pair-icon" aria-hidden="true"><use href="static/icons.svg#laptop"/></svg>
+    <h1>Pair this phone</h1>
+    <p>On the laptop, run <code>./remote pair</code> and type the six digits it shows.</p>
+    <p id="install-hint" class="hint" hidden></p>
+    <form id="pair-form">
+      <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+             maxlength="7" placeholder="000 000" aria-label="Pairing code" enterkeyhint="go">
+      <button class="primary" type="submit">Pair</button>
+    </form>
+    <p id="pair-error" class="error" role="alert"></p>
+  </section>
+
+  <div id="app" class="screen" hidden>
+    <header>
+      <span id="status" class="status" data-state="connecting" role="status">Connecting…</span>
+    </header>
+    <p id="locked-note" class="note" hidden>Laptop is locked. Only volume and media controls work.</p>
+    <main>
+      <section id="tab-remote" class="panel"></section>
+    </main>
+  </div>
+
+  <p id="toast" class="toast" role="alert" hidden></p>
+</body>
+</html>

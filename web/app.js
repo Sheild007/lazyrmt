@@ -1,0 +1,135 @@
+import { Connection } from "./connection.js";
+
+const TOKEN = "remote.token";
+const $ = (id) => document.getElementById(id);
+
+// Storage can throw in private windows; the app then forgets the pairing when
+// it is closed but otherwise works.
+const memory = new Map();
+export const storage = {
+  get(key) {
+    try { return localStorage.getItem(key) ?? memory.get(key) ?? null; } catch { return memory.get(key) ?? null; }
+  },
+  set(key, value) {
+    memory.set(key, value);
+    try { localStorage.setItem(key, value); } catch { /* kept in memory */ }
+  },
+  remove(key) {
+    memory.delete(key);
+    try { localStorage.removeItem(key); } catch { /* nothing stored */ }
+  },
+};
+
+let connection = null;
+
+export function send(message) {
+  return connection?.send(message) ?? false;
+}
+
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($("toast").hidden = true), 3000);
+}
+
+const STATUS = { connecting: "Connecting…", connected: "Connected", offline: "Reconnecting…" };
+
+function showStatus(state) {
+  $("status").dataset.state = state;
+  $("status").textContent = STATUS[state];
+}
+
+function showState(state) {
+  document.body.classList.toggle("locked", state.locked);
+  $("locked-note").hidden = !state.locked;
+}
+
+function showPairing(error = "") {
+  connection?.stop();
+  connection = null;
+  $("app").hidden = true;
+  $("pair").hidden = false;
+  $("pair-error").textContent = error;
+
+  const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  const hint = $("install-hint");
+  hint.hidden = standalone;
+  hint.textContent =
+    "Want it to open like an app? First add this page to your Home Screen " +
+    "(iPhone: Share, then Add to Home Screen. Android: menu, then Add to Home screen) " +
+    "and pair from the new icon.";
+}
+
+function showApp(token) {
+  $("pair").hidden = true;
+  $("app").hidden = false;
+  connection?.stop();
+  connection = new Connection({
+    url: `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`,
+    token,
+    onStatus: showStatus,
+    onMessage: (message) => {
+      if (message.t === "state") showState(message);
+      else if (message.t === "error") toast(message.message);
+    },
+    onUnpaired: () => {
+      storage.remove(TOKEN);
+      showPairing("This phone is no longer paired.");
+    },
+    // Reload only if the laptop answers, so a laptop that is simply off does
+    // not leave the app on the browser's error page.
+    onStuck: async () => {
+      try {
+        if ((await fetch("/", { cache: "no-store" })).ok) location.reload();
+      } catch { /* unreachable: keep retrying */ }
+    },
+  });
+  connection.start();
+}
+
+async function pair(event) {
+  event.preventDefault();
+  const code = $("code").value.replace(/\D/g, "");
+  if (code.length !== 6) {
+    $("pair-error").textContent = "The code has six digits.";
+    return;
+  }
+  const name = /iPhone|iPad|Android/.exec(navigator.userAgent)?.[0] ?? "Browser";
+  try {
+    const response = await fetch("/api/pair", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, name }),
+    });
+    if (response.status === 403) {
+      $("pair-error").textContent = "Wrong or expired code. Run ./remote pair again if needed.";
+      return;
+    }
+    if (!response.ok) throw new Error(response.statusText);
+    const { token } = await response.json();
+    storage.set(TOKEN, token);
+    $("code").value = "";
+    $("code").blur();
+    showApp(token);
+  } catch {
+    $("pair-error").textContent = "Could not reach the laptop.";
+  }
+}
+
+$("pair-form").addEventListener("submit", pair);
+
+// Closing the link while hidden makes the laptop release anything held, and
+// avoids resuming with a socket that died during sleep.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) connection?.stop();
+  else connection?.start();
+});
+
+// iOS applies :active styles only when a touch listener exists.
+document.addEventListener("touchstart", () => {}, { passive: true });
+
+const saved = storage.get(TOKEN);
+if (saved) showApp(saved);
+else showPairing();
