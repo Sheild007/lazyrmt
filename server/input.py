@@ -196,15 +196,26 @@ class VirtualInput:
         codes = [_lookup(KEYS, name) for name in names]
         self._chord(codes)
 
+    async def press_slowly(self, name):
+        """Tap a key and pause, for use in loops (see KEY_DELAY)."""
+        self.tap(name)
+        await asyncio.sleep(KEY_DELAY)
+
     def _chord(self, codes):
         for code in codes:
             self._set(self._keyboard, code, True)
         for code in reversed(codes):
             self._set(self._keyboard, code, False)
 
-    async def type_text(self, text):
+    async def type_text(self, text, still_allowed=lambda: True):
+        """Type text, stopping as soon as still_allowed() turns false.
+
+        Typing takes time, and the laptop may be locked halfway through.
+        """
         if all(char in CHARS for char in text):
             for char in text:
+                if not still_allowed():
+                    return
                 code, shift = CHARS[char]
                 self._chord([e.KEY_LEFTSHIFT, code] if shift else [code])
                 await asyncio.sleep(KEY_DELAY)
@@ -214,7 +225,8 @@ class VirtualInput:
         # Shift+Insert, unlike Ctrl+V, also works in terminals.
         await self._copy(text)
         await asyncio.sleep(PASTE_SETTLE)
-        self.tap("shift", "insert")
+        if still_allowed():
+            self.tap("shift", "insert")
 
     # --- state ---
 
