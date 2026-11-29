@@ -1,4 +1,5 @@
 import { Connection } from "./connection.js";
+import { attachTrackpad } from "./trackpad.js";
 
 const TOKEN = "remote.token";
 const $ = (id) => document.getElementById(id);
@@ -26,6 +27,11 @@ export function send(message) {
   return connection?.send(message) ?? false;
 }
 
+// Android only: iOS offers web pages no way to vibrate from a script.
+function tick() {
+  navigator.vibrate?.(8);
+}
+
 let toastTimer;
 function toast(text) {
   $("toast").textContent = text;
@@ -43,6 +49,7 @@ function showStatus(state) {
 
 function showState(state) {
   document.body.classList.toggle("locked", state.locked);
+  if (state.locked) trackpad.cancel();
   $("locked-note").hidden = !state.locked;
 }
 
@@ -119,6 +126,8 @@ async function pair(event) {
 }
 
 $("pair-form").addEventListener("submit", pair);
+
+const trackpad = attachTrackpad($("trackpad"), send, tick);
 
 // Closing the link while hidden makes the laptop release anything held, and
 // avoids resuming with a socket that died during sleep.
