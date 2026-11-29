@@ -169,6 +169,48 @@ main { flex: 1; min-height: 0; }
 .trackpad span { pointer-events: none; opacity: 0.7; }
 .trackpad:active { background: color-mix(in srgb, var(--surface), var(--text) 4%); }
 
+.row { display: flex; gap: 10px; }
+.row > * { flex: 1; }
+
+.quick button { flex-direction: column; gap: 2px; height: 62px; }
+.quick span { font-size: 12px; color: var(--secondary); }
+.quick b { font-size: 15px; line-height: 24px; }
+
+/* A bottom sheet: it leaves the trackpad above it usable. The curve is the one
+   commonly used to match the iOS sheet. */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  border-radius: 20px 20px 0 0;
+  background: var(--material);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.2);
+  transform: translateY(110%);
+  visibility: hidden;
+  transition: transform 400ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 400ms;
+}
+.sheet.open {
+  transform: none;
+  visibility: visible;
+  transition: transform 400ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+}
+.sheet-bar { display: flex; align-items: center; justify-content: space-between; padding-left: 4px; }
+.sheet-bar h2 { font-size: 17px; }
+button.plain { background: none; color: var(--tint); font-weight: 600; }
+.sheet textarea { width: 100%; padding: 10px 12px; resize: none; user-select: text; -webkit-user-select: text; }
+.keys { display: flex; gap: 6px; }
+.keys button { flex: 1; font-size: 15px; border-radius: 10px; }
+[aria-pressed="true"], [aria-pressed="true"]:active { background: var(--tint); color: #fff; }
+
 .pair {
   align-items: center;
   justify-content: center;

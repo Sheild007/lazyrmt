@@ -1,4 +1,5 @@
 import { Connection } from "./connection.js";
+import { attachKeyboard } from "./keyboard.js";
 import { attachTrackpad } from "./trackpad.js";
 
 const TOKEN = "remote.token";
@@ -49,13 +50,17 @@ function showStatus(state) {
 
 function showState(state) {
   document.body.classList.toggle("locked", state.locked);
-  if (state.locked) trackpad.cancel();
+  if (state.locked) {
+    trackpad.cancel();
+    keyboard.close();
+  }
   $("locked-note").hidden = !state.locked;
 }
 
 function showPairing(error = "") {
   connection?.stop();
   connection = null;
+  keyboard.close();
   $("app").hidden = true;
   $("pair").hidden = false;
   $("pair-error").textContent = error;
@@ -128,6 +133,9 @@ async function pair(event) {
 $("pair-form").addEventListener("submit", pair);
 
 const trackpad = attachTrackpad($("trackpad"), send, tick);
+const keyboard = attachKeyboard({ sheet: $("keyboard"), field: $("typing"), send, tick });
+$("keyboard-open").addEventListener("click", () => keyboard.open());
+$("keyboard-close").addEventListener("click", () => keyboard.close());
 
 // Closing the link while hidden makes the laptop release anything held, and
 // avoids resuming with a socket that died during sleep.

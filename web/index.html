@@ -41,8 +41,41 @@
         <div id="trackpad" class="trackpad" data-unlocked aria-label="Trackpad">
           <span>Tap to click · two fingers to scroll or right-click<br>Tap, then drag to move things</span>
         </div>
+        <div class="row quick" data-unlocked>
+          <button data-key="super"><svg aria-hidden="true"><use href="static/icons.svg#command"/></svg><span>Super</span></button>
+          <button id="keyboard-open"><svg aria-hidden="true"><use href="static/icons.svg#keyboard"/></svg><span>Type</span></button>
+          <button data-key="esc"><b>esc</b><span>Escape</span></button>
+        </div>
       </section>
     </main>
+  </div>
+
+  <div id="keyboard" class="sheet" data-unlocked>
+    <div class="sheet-bar">
+      <h2 id="keyboard-title">Type on the laptop</h2>
+      <button id="keyboard-close" class="plain">Done</button>
+    </div>
+    <textarea id="typing" rows="2" aria-label="Text to type on the laptop"
+              autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>
+    <div class="keys">
+      <button data-key="esc" aria-label="Escape">esc</button>
+      <button data-key="tab" aria-label="Tab">tab</button>
+      <button data-key="delete" aria-label="Forward delete">del</button>
+      <button data-key="backspace" aria-label="Backspace"><svg aria-hidden="true"><use href="static/icons.svg#delete"/></svg></button>
+      <button data-key="enter" aria-label="Enter"><svg aria-hidden="true"><use href="static/icons.svg#corner-down-left"/></svg></button>
+    </div>
+    <div class="keys">
+      <button data-key="left" aria-label="Left"><svg aria-hidden="true"><use href="static/icons.svg#arrow-left"/></svg></button>
+      <button data-key="up" aria-label="Up"><svg aria-hidden="true"><use href="static/icons.svg#arrow-up"/></svg></button>
+      <button data-key="down" aria-label="Down"><svg aria-hidden="true"><use href="static/icons.svg#arrow-down"/></svg></button>
+      <button data-key="right" aria-label="Right"><svg aria-hidden="true"><use href="static/icons.svg#arrow-right"/></svg></button>
+    </div>
+    <div class="keys modifiers">
+      <button data-mod="ctrl" aria-pressed="false">Ctrl</button>
+      <button data-mod="alt" aria-pressed="false">Alt</button>
+      <button data-mod="shift" aria-pressed="false">Shift</button>
+      <button data-mod="super" aria-pressed="false">Super</button>
+    </div>
   </div>
 
   <p id="toast" class="toast" role="alert" hidden></p>
