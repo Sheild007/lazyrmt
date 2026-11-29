@@ -79,12 +79,34 @@ class FakeApps:
         return self.overview
 
 
+class FakeDesktop:
+    def __init__(self):
+        self.calls = []
+
+    def window_keys(self, action):
+        if action != "close":
+            raise ValueError("unknown window action")
+        return ["alt", "f4"]
+
+    def brightness(self):
+        return 0.8
+
+    def set_brightness(self, level):
+        self.calls.append(("brightness", level))
+
+    def power(self, action):
+        self.calls.append(("power", action))
+
+
 class FakeGuard:
     def __init__(self, allowed=True):
         self.allowed = allowed
 
     def input_allowed(self):
         return self.allowed
+
+    def block(self):
+        self.allowed = False
 
     async def run(self):
         pass

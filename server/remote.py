@@ -19,13 +19,14 @@ ALLOWED_WHILE_LOCKED = frozenset({"volume", "mute", "mic_mute", "media", "seek"}
 
 
 class Remote:
-    def __init__(self, virtual_input, audio, guard, media, assets, apps):
+    def __init__(self, virtual_input, audio, guard, media, assets, apps, desktop):
         self.input = virtual_input
         self.audio = audio
         self.guard = guard
         self.media = media
         self.assets = assets
         self.apps = apps
+        self.desktop = desktop
         self._actions = {
             "move": self._move,
             "scroll": self._scroll,
@@ -42,6 +43,9 @@ class Remote:
             "launch": self._launch,
             "search": self._search,
             "web_search": self._web_search,
+            "window": self._window,
+            "brightness": self._brightness,
+            "power": self._power,
         }
 
     async def handle(self, message):
@@ -69,6 +73,10 @@ class Remote:
             state["media"] = await asyncio.to_thread(self.media.players)
         except Exception:
             state["media"] = []
+        try:
+            state["brightness"] = self.desktop.brightness()
+        except (OSError, ValueError):
+            state["brightness"] = None
         return state
 
     async def _move(self, message):
@@ -137,6 +145,19 @@ class Remote:
         # Otherwise the new window opens behind the overview.
         if await asyncio.to_thread(self.apps.overview_open):
             self.input.tap("super")
+
+    async def _window(self, message):
+        self.input.tap(*self.desktop.window_keys(message.get("action")))
+
+    async def _brightness(self, message):
+        level = _number(message, "level")
+        await asyncio.to_thread(self.desktop.set_brightness, level)
+
+    async def _power(self, message):
+        action = message.get("action")
+        await asyncio.to_thread(self.desktop.power, action)
+        if action == "lock":
+            self.guard.block()  # do not wait for the next reading
 
     async def _media(self, message):
         await asyncio.to_thread(self.media.command, message.get("player"), message.get("action"))

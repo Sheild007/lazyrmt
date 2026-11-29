@@ -13,6 +13,7 @@ from .apps import Apps
 from .assets import Assets
 from .audio import Audio
 from .auth import CODE_TTL, Auth
+from .desktop import Desktop
 from .guard import LockGuard, SessionReader
 from .input import VirtualInput
 from .main import create_app
@@ -43,9 +44,13 @@ def urls(port):
 
 def start(port):
     virtual_input = VirtualInput.create()
-    guard = LockGuard(SessionReader().is_locked, on_block=virtual_input.release_all)
+    session = SessionReader()
+    guard = LockGuard(session.is_locked, on_block=virtual_input.release_all)
     assets = Assets()
-    remote = Remote(virtual_input, Audio(), guard, Media(assets), assets, Apps(assets))
+    desktop = Desktop(lambda: session.session_path)
+    remote = Remote(
+        virtual_input, Audio(), guard, Media(assets), assets, Apps(assets), desktop
+    )
     app = create_app(remote, Auth())
     # Flushed so the address shows in the journal as soon as a service starts.
     print("Open on your phone:", *urls(port), sep="\n  ", flush=True)

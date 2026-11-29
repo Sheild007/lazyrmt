@@ -9,7 +9,14 @@ from server.assets import Assets
 from server.auth import Auth
 from server.main import UNAUTHORIZED, create_app, host_allowed
 from server.remote import Remote
-from tests.fakes import FakeApps, FakeAudio, FakeGuard, FakeMedia, fake_input
+from tests.fakes import (
+    FakeApps,
+    FakeAudio,
+    FakeDesktop,
+    FakeGuard,
+    FakeMedia,
+    fake_input,
+)
 
 NAMES = frozenset({"localhost", "fedora", "fedora.local"})
 
@@ -35,8 +42,15 @@ class Rig:
         self.media = FakeMedia()
         self.assets = Assets()
         self.apps = FakeApps([{"id": "files.desktop", "name": "Files", "icon": None}])
+        self.desktop = FakeDesktop()
         self.remote = Remote(
-            self.virtual, self.audio, self.guard, self.media, self.assets, self.apps
+            self.virtual,
+            self.audio,
+            self.guard,
+            self.media,
+            self.assets,
+            self.apps,
+            self.desktop,
         )
 
     async def __aenter__(self):
@@ -130,13 +144,16 @@ async def test_locked_laptop_accepts_only_audio(rig):
         {"t": "launch", "app": "files.desktop"},
         {"t": "search"},
         {"t": "web_search", "query": "x"},
+        {"t": "window", "action": "close"},
+        {"t": "brightness", "level": 0.1},
+        {"t": "power", "action": "shutdown"},
     ):
         await ws.send_json(message)
     await settle(ws)
     assert rig.log == [] and rig.pasted == []
     assert rig.audio.calls == [("volume", 0.2)]
     assert rig.media.calls == [("spotify", "next")]
-    assert rig.apps.calls == []
+    assert rig.apps.calls == [] and rig.desktop.calls == []
 
 
 async def test_typing_stops_when_the_laptop_locks(rig):
@@ -228,3 +245,22 @@ async def test_opening_something_closes_the_overview_first(rig):
     await settle(ws)
     assert [code for _, _, code, _ in rig.log] == [e.KEY_LEFTMETA] * 2
     assert rig.apps.calls == [("web", "weather")]
+
+
+async def test_window_action_presses_the_shortcut(rig):
+    ws = await rig.connect()
+    await ws.send_json({"t": "window", "action": "close"})
+    await settle(ws)
+    assert [(code, value) for _, _, code, value in rig.log][:2] == [
+        (e.KEY_LEFTALT, 1),
+        (e.KEY_F4, 1),
+    ]
+
+
+async def test_locking_from_the_phone_blocks_input_at_once(rig):
+    ws = await rig.connect()
+    await ws.send_json({"t": "power", "action": "lock"})
+    await ws.send_json({"t": "click"})
+    await settle(ws)
+    assert rig.desktop.calls == [("power", "lock")]
+    assert rig.log == []
