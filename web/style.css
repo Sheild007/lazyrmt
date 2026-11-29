@@ -9,6 +9,8 @@
   --fill-pressed: rgba(120, 120, 128, 0.28);
   --separator: rgba(60, 60, 67, 0.29);
   --segment: #ffffff;
+  --thick-material: rgba(242, 242, 247, 0.95);
+  --key: #ffffff;
   --material: rgba(249, 249, 249, 0.8);
   --tint: #007aff;
   --green: #34c759;
@@ -29,6 +31,8 @@
     --fill-pressed: rgba(120, 120, 128, 0.44);
     --separator: rgba(84, 84, 88, 0.65);
     --segment: #636366;
+    --thick-material: rgba(28, 28, 30, 0.95);
+    --key: rgba(120, 120, 128, 0.32);
     --material: rgba(22, 22, 23, 0.8);
     --tint: #0a84ff;
     --green: #30d158;
@@ -284,6 +288,43 @@ button:disabled { opacity: 0.3; pointer-events: none; }
 }
 .segmented button[aria-selected="true"] { background: var(--segment); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
 
+.apps input { flex: none; height: var(--target); padding: 0 14px; -webkit-appearance: none; appearance: none; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+}
+.grid button {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 2px 8px;
+  background: none;
+}
+.grid .icon { width: 56px; height: 56px; object-fit: contain; }
+.grid span.icon {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--fill);
+  font-size: 26px;
+  font-weight: 600;
+}
+.grid .name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.empty { padding: 24px; text-align: center; color: var(--secondary); }
+
+.search-actions button { font-size: 15px; font-weight: 600; }
+.sheet:not(.searching) .search-actions { display: none; }
+
 /* A bottom sheet: it leaves the trackpad above it usable. The curve is the one
    commonly used to match the iOS sheet. */
 .sheet {
@@ -297,8 +338,11 @@ button:disabled { opacity: 0.3; pointer-events: none; }
   gap: 8px;
   padding: 8px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
     max(12px, env(safe-area-inset-left));
+  /* With a phone keyboard open there may be less room than the sheet needs. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 20px 20px 0 0;
-  background: var(--material);
+  background: var(--thick-material);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   backdrop-filter: blur(30px) saturate(180%);
   box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.2);
@@ -317,6 +361,9 @@ button.plain { background: none; color: var(--tint); font-weight: 600; }
 .sheet textarea { width: 100%; padding: 10px 12px; resize: none; user-select: text; -webkit-user-select: text; }
 .keys { display: flex; gap: 6px; }
 .keys button { flex: 1; font-size: 15px; border-radius: 10px; }
+.sheet > * { flex: none; }
+.sheet textarea, .sheet button:not(.plain, .primary, [aria-pressed="true"]) { background: var(--key); }
+.sheet.searching .modifiers { display: none; }
 [aria-pressed="true"], [aria-pressed="true"]:active { background: var(--tint); color: #fff; }
 
 .pair {
@@ -360,7 +407,7 @@ button.plain { background: none; color: var(--tint); font-weight: 600; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  :root { --material: var(--surface); }
+  :root { --material: var(--surface); --thick-material: var(--surface); }
 }
 
 @media (prefers-reduced-motion: reduce) {

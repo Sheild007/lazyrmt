@@ -88,6 +88,8 @@ export class TypingSession {
 
 export function attachKeyboard({ sheet, field, send, tick }) {
   const session = new TypingSession(send);
+  const title = sheet.querySelector("h2");
+  let searching = false;
 
   const show = (value) => {
     if (field.value !== value) field.value = value;
@@ -97,7 +99,31 @@ export function attachKeyboard({ sheet, field, send, tick }) {
     }
   };
 
-  field.addEventListener("input", () => show(session.change(field.value)));
+  const close = () => {
+    sheet.classList.remove("open");
+    field.blur();
+    session.modifiers.clear();
+  };
+
+  field.addEventListener("input", () => {
+    // Pressing return in a search opens the result, so the sheet has done its job.
+    const submitted = searching && field.value.includes("\n");
+    show(session.change(field.value));
+    if (submitted) close();
+  });
+
+  sheet.querySelector("#search-enter").addEventListener("click", () => {
+    tick();
+    show(session.press("enter"));
+    close();
+  });
+  sheet.querySelector("#search-web").addEventListener("click", () => {
+    const query = field.value.replaceAll(SENTINEL, "").trim();
+    if (!query) return field.focus();
+    tick();
+    send({ t: "web_search", query });
+    close();
+  });
 
   for (const button of document.querySelectorAll("[data-key], [data-mod]")) {
     // Keeps focus in the field, otherwise the phone keyboard closes.
@@ -118,21 +144,21 @@ export function attachKeyboard({ sheet, field, send, tick }) {
     const view = window.visualViewport;
     const covered = window.innerHeight - view.height - view.offsetTop;
     sheet.style.bottom = `${Math.max(0, covered)}px`;
+    sheet.style.maxHeight = `${view.height}px`;
   };
   window.visualViewport?.addEventListener("resize", place);
   window.visualViewport?.addEventListener("scroll", place);
 
   return {
     // Must be called straight from a tap: iOS only opens its keyboard then.
-    open() {
+    open({ search = false } = {}) {
+      searching = search;
+      sheet.classList.toggle("searching", search);
+      title.textContent = search ? "Search the laptop" : "Type on the laptop";
       sheet.classList.add("open");
       show(session.reset());
       field.focus();
     },
-    close() {
-      sheet.classList.remove("open");
-      field.blur();
-      session.modifiers.clear();
-    },
+    close,
   };
 }

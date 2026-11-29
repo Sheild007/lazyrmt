@@ -43,6 +43,7 @@
         </div>
         <div class="row quick" data-unlocked>
           <button data-key="super"><svg aria-hidden="true"><use href="static/icons.svg#command"/></svg><span>Super</span></button>
+          <button id="search-open"><svg aria-hidden="true"><use href="static/icons.svg#search"/></svg><span>Search</span></button>
           <button id="keyboard-open"><svg aria-hidden="true"><use href="static/icons.svg#keyboard"/></svg><span>Type</span></button>
           <button data-key="esc"><b>esc</b><span>Escape</span></button>
         </div>
@@ -70,10 +71,17 @@
         <div data-volume></div>
         <button id="mic" aria-pressed="false"><svg aria-hidden="true"><use href="static/icons.svg#mic"/></svg><span>Microphone on</span></button>
       </section>
+      <section id="tab-apps" class="panel apps" role="tabpanel" data-unlocked hidden>
+        <input type="search" placeholder="Search apps" aria-label="Search apps"
+               autocapitalize="none" autocorrect="off" autocomplete="off" enterkeyhint="go">
+        <div class="grid"></div>
+        <p class="empty"></p>
+      </section>
     </main>
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="remote" aria-selected="true"><svg aria-hidden="true"><use href="static/icons.svg#touchpad"/></svg><span>Remote</span></button>
       <button role="tab" data-tab="media" aria-selected="false"><svg aria-hidden="true"><use href="static/icons.svg#music"/></svg><span>Media</span></button>
+      <button role="tab" data-tab="apps" aria-selected="false"><svg aria-hidden="true"><use href="static/icons.svg#layout-grid"/></svg><span>Apps</span></button>
     </nav>
   </div>
 
@@ -81,6 +89,10 @@
     <div class="sheet-bar">
       <h2 id="keyboard-title">Type on the laptop</h2>
       <button id="keyboard-close" class="plain">Done</button>
+    </div>
+    <div class="row search-actions">
+      <button id="search-enter" class="primary"><svg aria-hidden="true"><use href="static/icons.svg#corner-down-left"/></svg>Open top result</button>
+      <button id="search-web"><svg aria-hidden="true"><use href="static/icons.svg#globe"/></svg>Search the web</button>
     </div>
     <textarea id="typing" rows="2" aria-label="Text to type on the laptop"
               autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"></textarea>

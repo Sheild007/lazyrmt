@@ -1,3 +1,4 @@
+import { attachApps } from "./apps.js";
 import { Connection } from "./connection.js";
 import { attachKeyboard } from "./keyboard.js";
 import { attachMedia } from "./media.js";
@@ -48,6 +49,8 @@ const STATUS = { connecting: "Connecting…", connected: "Connected", offline: "
 function showStatus(state) {
   $("status").dataset.state = state;
   $("status").textContent = STATUS[state];
+  // The list may be missing if the screen was opened while disconnected.
+  if (state === "connected" && !$("tab-apps").hidden) apps.refresh();
 }
 
 function showState(state) {
@@ -72,6 +75,7 @@ function showMicrophone(muted) {
 
 function showTab(name) {
   keyboard.close();
+  if (name === "apps") apps.refresh();
   for (const tab of document.querySelectorAll("[role=tab]")) {
     const selected = tab.dataset.tab === name;
     tab.setAttribute("aria-selected", selected);
@@ -106,6 +110,7 @@ function showApp(token) {
     onStatus: showStatus,
     onMessage: (message) => {
       if (message.t === "state") showState(message);
+      else if (message.t === "apps") apps.render(message.apps);
       else if (message.t === "error") toast(message.message);
     },
     onUnpaired: () => {
@@ -157,12 +162,21 @@ $("pair-form").addEventListener("submit", pair);
 const trackpad = attachTrackpad($("trackpad"), send, tick);
 const keyboard = attachKeyboard({ sheet: $("keyboard"), field: $("typing"), send, tick });
 $("keyboard-open").addEventListener("click", () => keyboard.open());
+$("search-open").addEventListener("click", () => {
+  tick();
+  send({ t: "search" });
+  keyboard.open({ search: true });
+});
 $("keyboard-close").addEventListener("click", () => keyboard.close());
 for (const slot of document.querySelectorAll("[data-volume]")) {
   slot.replaceWith($("volume-template").content.cloneNode(true));
 }
 const volume = attachVolume([...document.querySelectorAll(".volume")], send, tick);
 const media = attachMedia($("tab-media"), send, tick);
+const apps = attachApps($("tab-apps"), send, (app) => {
+  tick();
+  toast(send({ t: "launch", app: app.id }) ? `Opening ${app.name}` : "Not connected");
+});
 $("mic").addEventListener("click", () => {
   tick();
   send({ t: "mic_mute" });
