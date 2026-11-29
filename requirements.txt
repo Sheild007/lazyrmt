@@ -1,0 +1,5 @@
+# Installed into a venv created with --system-site-packages, because evdev and
+# PyGObject come from the distribution (python3-evdev, python3-gobject).
+aiohttp>=3.12
+pytest>=8
+pytest-asyncio>=1.0
