@@ -6,8 +6,8 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-# Change this path if the project lives somewhere else.
-ExecStart=%h/Documents/phone-remote/remote start
+# Quoted so the path may contain spaces; the README command fills in yours.
+ExecStart="%h/Documents/phone-remote/remote" start
 Restart=on-failure
 RestartSec=3
 
