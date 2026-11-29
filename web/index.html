@@ -37,7 +37,7 @@
     </header>
     <p id="locked-note" class="note" hidden>Laptop is locked. Only volume and media controls work.</p>
     <main>
-      <section id="tab-remote" class="panel">
+      <section id="tab-remote" class="panel" role="tabpanel">
         <div id="trackpad" class="trackpad" data-unlocked aria-label="Trackpad">
           <span>Tap to click · two fingers to scroll or right-click<br>Tap, then drag to move things</span>
         </div>
@@ -46,14 +46,35 @@
           <button id="keyboard-open"><svg aria-hidden="true"><use href="static/icons.svg#keyboard"/></svg><span>Type</span></button>
           <button data-key="esc"><b>esc</b><span>Escape</span></button>
         </div>
-        <div class="volume">
-          <button data-step="-1" aria-label="Volume down"><svg aria-hidden="true"><use href="static/icons.svg#minus"/></svg></button>
-          <input type="range" min="0" max="100" value="0" aria-label="Volume">
-          <button data-step="1" aria-label="Volume up"><svg aria-hidden="true"><use href="static/icons.svg#plus"/></svg></button>
-          <button data-mute aria-pressed="false" aria-label="Mute"><svg aria-hidden="true"><use href="static/icons.svg#volume-2"/></svg></button>
+        <div data-volume></div>
+      </section>
+      <section id="tab-media" class="panel media" role="tabpanel" hidden>
+        <div class="segmented" data-now="players" hidden></div>
+        <div class="art">
+          <svg aria-hidden="true"><use href="static/icons.svg#music"/></svg>
+          <img data-now="art" alt="" referrerpolicy="no-referrer" hidden>
         </div>
+        <div class="track">
+          <h2 data-now="title">Nothing is playing</h2>
+          <p data-now="artist"></p>
+        </div>
+        <div class="progress" data-now="progress">
+          <input data-now="position" type="range" min="0" max="1" value="0" aria-label="Position">
+          <div class="times"><span data-now="elapsed">0:00</span><span data-now="remaining">−0:00</span></div>
+        </div>
+        <div class="transport">
+          <button data-media="previous" aria-label="Previous"><svg aria-hidden="true"><use href="static/icons.svg#skip-back"/></svg></button>
+          <button class="big" data-media="play_pause" aria-label="Play or pause"><svg aria-hidden="true"><use href="static/icons.svg#play"/></svg></button>
+          <button data-media="next" aria-label="Next"><svg aria-hidden="true"><use href="static/icons.svg#skip-forward"/></svg></button>
+        </div>
+        <div data-volume></div>
+        <button id="mic" aria-pressed="false"><svg aria-hidden="true"><use href="static/icons.svg#mic"/></svg><span>Microphone on</span></button>
       </section>
     </main>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="remote" aria-selected="true"><svg aria-hidden="true"><use href="static/icons.svg#touchpad"/></svg><span>Remote</span></button>
+      <button role="tab" data-tab="media" aria-selected="false"><svg aria-hidden="true"><use href="static/icons.svg#music"/></svg><span>Media</span></button>
+    </nav>
   </div>
 
   <div id="keyboard" class="sheet" data-unlocked>
@@ -83,6 +104,15 @@
       <button data-mod="super" aria-pressed="false">Super</button>
     </div>
   </div>
+
+  <template id="volume-template">
+  <div class="volume">
+    <button data-step="-1" aria-label="Volume down"><svg aria-hidden="true"><use href="static/icons.svg#minus"/></svg></button>
+    <input type="range" min="0" max="100" value="0" aria-label="Volume">
+    <button data-step="1" aria-label="Volume up"><svg aria-hidden="true"><use href="static/icons.svg#plus"/></svg></button>
+    <button data-mute aria-pressed="false" aria-label="Mute"><svg aria-hidden="true"><use href="static/icons.svg#volume-2"/></svg></button>
+  </div>
+  </template>
 
   <p id="toast" class="toast" role="alert" hidden></p>
 </body>

@@ -1,5 +1,6 @@
 import { Connection } from "./connection.js";
 import { attachKeyboard } from "./keyboard.js";
+import { attachMedia } from "./media.js";
 import { attachTrackpad } from "./trackpad.js";
 import { attachVolume } from "./volume.js";
 
@@ -57,6 +58,25 @@ function showState(state) {
   }
   $("locked-note").hidden = !state.locked;
   volume.render(state.audio);
+  media.render(state.media);
+  showMicrophone(state.audio?.mic_muted ?? null);
+}
+
+function showMicrophone(muted) {
+  const button = $("mic");
+  button.hidden = muted === null;
+  button.setAttribute("aria-pressed", muted === true);
+  button.querySelector("use").setAttribute("href", `static/icons.svg#${muted ? "mic-off" : "mic"}`);
+  button.querySelector("span").textContent = muted ? "Microphone muted" : "Microphone on";
+}
+
+function showTab(name) {
+  keyboard.close();
+  for (const tab of document.querySelectorAll("[role=tab]")) {
+    const selected = tab.dataset.tab === name;
+    tab.setAttribute("aria-selected", selected);
+    $(`tab-${tab.dataset.tab}`).hidden = !selected;
+  }
 }
 
 function showPairing(error = "") {
@@ -138,7 +158,21 @@ const trackpad = attachTrackpad($("trackpad"), send, tick);
 const keyboard = attachKeyboard({ sheet: $("keyboard"), field: $("typing"), send, tick });
 $("keyboard-open").addEventListener("click", () => keyboard.open());
 $("keyboard-close").addEventListener("click", () => keyboard.close());
+for (const slot of document.querySelectorAll("[data-volume]")) {
+  slot.replaceWith($("volume-template").content.cloneNode(true));
+}
 const volume = attachVolume([...document.querySelectorAll(".volume")], send, tick);
+const media = attachMedia($("tab-media"), send, tick);
+$("mic").addEventListener("click", () => {
+  tick();
+  send({ t: "mic_mute" });
+});
+for (const tab of document.querySelectorAll("[role=tab]")) {
+  tab.addEventListener("click", () => {
+    tick();
+    showTab(tab.dataset.tab);
+  });
+}
 
 // Closing the link while hidden makes the laptop release anything held, and
 // avoids resuming with a socket that died during sleep.
