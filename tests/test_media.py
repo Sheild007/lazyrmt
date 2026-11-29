@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from server import bus, media
@@ -100,3 +102,11 @@ def test_old_assets_are_forgotten():
 )
 def test_image_type(data, kind):
     assert image_type(data) == kind
+
+
+def test_assets_stay_consistent_across_threads():
+    assets = Assets(limit=5)
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda n: assets.url(f"/{n % 12}"), range(4000)))
+    assert len(assets._names) == len(assets._paths) == 5
+    assert all(assets.path(name) == path for path, name in assets._names.items())

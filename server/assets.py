@@ -5,6 +5,7 @@ can never choose a path.
 """
 
 import secrets
+import threading
 from collections import OrderedDict
 
 # Browsers write a new temporary file for every track, so old entries are
@@ -37,19 +38,22 @@ class Assets:
         self._limit = limit
         self._names = OrderedDict()  # path -> name, least recently used first
         self._paths = {}
+        # Media players are read in worker threads, one per connected phone.
+        self._lock = threading.Lock()
 
     def url(self, path):
         path = str(path)
-        name = self._names.get(path)
-        if name is None:
-            name = secrets.token_urlsafe(12)
-            self._names[path] = name
-            self._paths[name] = path
-            while len(self._names) > self._limit:
-                _, old = self._names.popitem(last=False)
-                del self._paths[old]
-        self._names.move_to_end(path)
-        return f"/asset/{name}"
+        with self._lock:
+            name = self._names.get(path)
+            if name is None:
+                name = secrets.token_urlsafe(12)
+                self._names[path] = name
+                self._paths[name] = path
+                while len(self._names) > self._limit:
+                    _, old = self._names.popitem(last=False)
+                    del self._paths[old]
+            self._names.move_to_end(path)
+            return f"/asset/{name}"
 
     def path(self, name):
         return self._paths.get(name)
