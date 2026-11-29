@@ -1,148 +1,276 @@
 # Phone Remote
 
-Control a Linux (GNOME, Wayland) laptop from an iPhone or Android browser.
+Control a Linux (GNOME) computer from an iPhone or Android browser: trackpad,
+keyboard, volume, media, apps, windows and power.
 
 ![Remote, media, windows and laptop screens](docs/screens.png)
 
 ## Why
 
 Pausing a video, turning the volume down or opening an app should not need the
-laptop's mouse and keyboard. Nothing is installed on the phone, nothing leaves
-the local network, and the app looks and behaves like an iOS app.
+mouse and keyboard. Nothing is installed on the phone, there is no account or
+cloud service, and the app can sit on the home screen like a native one.
+
+## Will it work on my computer?
+
+**Linux with the GNOME desktop only.** It needs:
+
+- systemd
+- GNOME, preferably a Wayland session (the default)
+- PipeWire with WirePlumber, for volume
+- your distribution's Python 3 (tested with 3.12 to 3.14)
+- the US keyboard layout, for typing
+
+| Computer | Status |
+|---|---|
+| Fedora 42, GNOME 48 (Wayland) | Developed here |
+| Fedora 43, Ubuntu 24.04 and 26.04, Debian 13, Arch Linux, with GNOME | Install steps and tests pass in clean containers; desktop control not tried |
+| GNOME on X11 | Not tried. Pasting emoji and non-Latin text will not work |
+| KDE Plasma, Xfce, Cinnamon and other desktops | Not supported: only volume and media work, because the remote cannot confirm the screen is unlocked and so blocks everything else |
+| Linux without systemd | Not supported |
+| FreeBSD, OpenBSD and other Unix systems | Not supported: they lack systemd |
+| macOS, Windows, WSL | Not supported |
+
+**Phone:** made for Safari on iOS 16.4 or newer and current Chrome on Android.
+The screens have been checked in a desktop browser at phone sizes, not yet on a
+range of real phones. The phone and computer must be on the same network.
 
 ## Use
 
-On the laptop:
+First time here? [Install](#install) it, then come back.
+
+### 1. Start it on the computer
 
 ```sh
-./remote start    # leave running (or start it automatically, see below)
+./remote start    # leave running, or set it to start automatically
 ./remote pair     # in a second terminal: shows the address and a six digit code
 ```
 
-On the phone, connected to the same Wi-Fi:
+### 2. Open it on the phone
 
-1. Open the address in Safari or Chrome.
-2. Add it to the home screen (below), and open it from the new icon.
-3. Type the code. It works for two minutes and five tries.
+1. Connect to the same Wi-Fi as the computer.
+2. Open the address that `pair` printed, such as `http://192.168.1.50:8765`.
+3. Add it to the home screen (below) and open it from the new icon.
+4. Type the code. It works for two minutes and five tries.
 
-`./remote unpair` signs every phone out.
+**iPhone:** in Safari tap Share, then *Add to Home Screen*, and keep *Open as
+Web App* on. The `http://<computer-name>.local:8765` address keeps working if
+the computer's IP address changes.
 
-### Add to the home screen
+**Android:** Chrome only installs apps served over HTTPS. For a full screen app,
+open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add the
+computer's address, enable the flag, relaunch, then choose *Add to Home screen*
+and *Install*. This tells Chrome to trust that address, so add only your own.
+Without it you get a shortcut that shows the address bar. Use the IP address;
+Android may not open `.local` names.
 
-- **iPhone:** Share, then *Add to Home Screen*, keep *Open as Web App* on.
-  `http://fedora.local:8765` keeps working if the laptop's IP address changes.
-- **Android:** Chrome only installs apps served over HTTPS. For a full screen
-  app, open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, add the
-  laptop's address (for example `http://192.168.8.101:8765`), enable it,
-  relaunch, then *Add to Home screen* and *Install*. Without this you get a
-  shortcut that shows the address bar. Use the IP address; Android may not open
-  `.local` names.
-
-### What it does
+### What you can do
 
 | Screen | Controls |
 |---|---|
-| Remote | Trackpad, Super, GNOME and web search, typing, Escape, volume |
+| Remote | Trackpad, Super, search (GNOME or web), typing, Escape, volume |
 | Media | Cover art, seek, play, previous and next, player switch, volume, microphone mute |
 | Apps | Open any app; switch, close, tile and maximize windows; change workspace |
 | Laptop | Brightness, lock, sleep, restart, shut down, pointer speed, scroll direction |
 
-Trackpad gestures: tap to click, tap with two fingers to right-click, drag two
-fingers to scroll, tap then drag to move or select things.
+| Trackpad gesture | Result |
+|---|---|
+| Drag one finger | Move the pointer |
+| Tap | Click |
+| Tap twice | Double-click |
+| Tap with two fingers | Right-click |
+| Drag two fingers | Scroll |
+| Tap, then touch again and drag | Drag or select |
 
-**While the laptop is locked, only volume and media controls work.**
+In the typing panel, tap Ctrl, Alt, Shift or Super and then a letter to send a
+shortcut.
 
-### Limits
+**While the computer is locked, only volume and media controls work.**
 
-- Typing assumes the US keyboard layout. Emoji, Urdu and other text it cannot
-  type is pasted, which replaces what was on the laptop's clipboard.
-- The phone cannot wake a sleeping laptop or turn it on.
-- Sleep is refused while something keeps the laptop awake, such as playing media.
-- Brightness changes the built-in screen only, not an external monitor.
-- Restart and shut down show GNOME's own countdown on the laptop.
-- iPhones do not vibrate on taps; iOS does not let web pages do that.
+### Commands
+
+| Command | Does |
+|---|---|
+| `./remote start` | Run the server (port 8765) |
+| `./remote pair` | Show a new pairing code |
+| `./remote unpair` | Sign every phone out |
+
+Add `--port 9000` to both `start` and `pair` to use another port.
 
 ## Install
 
-Fedora Workstation packages (usually present already):
+### 1. Install the system packages
+
+Fedora:
 
 ```sh
-sudo dnf install python3-evdev python3-gobject gtk4 wireplumber wl-clipboard qrencode
+sudo dnf install git python3 python3-evdev python3-gobject gtk3 gtk4 \
+  wireplumber wl-clipboard xdg-utils qrencode
 ```
 
-Then, in the project folder:
+Ubuntu and Debian:
+
+```sh
+sudo apt install git python3 python3-venv python3-evdev python3-gi gir1.2-gtk-4.0 \
+  libgtk-3-bin wireplumber wl-clipboard xdg-utils qrencode
+```
+
+Arch Linux:
+
+```sh
+sudo pacman -S --needed git python python-evdev python-gobject gtk3 gtk4 \
+  wireplumber wl-clipboard xdg-utils qrencode
+```
+
+`qrencode` is optional; it draws the QR code.
+
+### 2. Set up the project
+
+Clone or download this repository, open a terminal in its folder and run:
 
 ```sh
 /usr/bin/python3 -m venv --system-site-packages .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-`/usr/bin/python3` matters: another Python in `PATH`, such as Anaconda's, cannot
-see the system's evdev and PyGObject.
+Use `/usr/bin/python3` exactly. Another Python in your `PATH`, such as one from
+Anaconda or pyenv, cannot see the system's `evdev` and GTK packages.
 
-### Start automatically
+### 3. Allow the virtual keyboard and mouse
+
+The server creates them through `/dev/uinput`. Check whether you already have
+access:
+
+```sh
+test -w /dev/uinput && echo "ready" || echo "needs setup"
+```
+
+If it needs setup:
+
+```sh
+echo uinput | sudo tee /etc/modules-load.d/phone-remote.conf
+echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' |
+  sudo tee /etc/udev/rules.d/70-phone-remote.rules
+sudo modprobe uinput
+sudo udevadm control --reload
+sudo udevadm trigger --sysname-match=uinput
+```
+
+Run the check again; reboot if it still says "needs setup". The rule gives the
+user sitting at the computer, and every program that user runs, permission to
+create input devices. Keep the file name: it must sort before
+`73-seat-late.rules`.
+
+### 4. Open the firewall, if you have one
+
+Fedora Workstation already allows the port. Otherwise, on a network you trust:
+
+```sh
+sudo ufw allow 8765/tcp                                          # ufw
+sudo firewall-cmd --permanent --add-port=8765/tcp && sudo firewall-cmd --reload  # firewalld
+```
+
+Now [start and pair](#use).
+
+### 5. Start automatically (optional)
+
+From the project folder:
 
 ```sh
 mkdir -p ~/.config/systemd/user
-cp phone-remote.service ~/.config/systemd/user/
+sed "s|%h/Documents/phone-remote|$PWD|" phone-remote.service \
+  > ~/.config/systemd/user/phone-remote.service
 systemctl --user daemon-reload
 systemctl --user enable --now phone-remote
-journalctl --user -u phone-remote -f   # logs
 ```
 
-Stop any `./remote start` running in a terminal first, as both use port 8765.
+Stop any `./remote start` running in a terminal first, as both use the same
+port. Logs: `journalctl --user -u phone-remote -f`. If you move the folder,
+repeat these commands.
+
+### Update
+
+```sh
+git pull
+.venv/bin/pip install -r requirements.txt
+systemctl --user restart phone-remote   # if it starts automatically
+```
+
+### Uninstall
+
+```sh
+systemctl --user disable --now phone-remote
+rm -f ~/.config/systemd/user/phone-remote.service
+rm -rf ~/.config/phone-remote
+sudo rm -f /etc/udev/rules.d/70-phone-remote.rules /etc/modules-load.d/phone-remote.conf
+```
+
+Close any firewall port you opened, then delete the project folder.
 
 ## Security
 
-Anyone who controls this app controls the laptop, so:
+Anyone who controls this app controls the computer.
 
-- A phone must be paired with a code shown on the laptop. Only a hash of each
+- A phone must be paired with a code shown on the computer. Only a hash of each
   phone's token is stored, in `~/.config/phone-remote`.
 - Requests from other websites and foreign host names are refused.
-- There is a fixed list of actions and no way to run a command. Note that a
-  paired phone can type into a terminal, so treat it like the keyboard.
-- The connection is plain HTTP. Someone else on your Wi-Fi could read what you
-  type or take over the session. Use a strong Wi-Fi password, do not type
-  passwords through the remote, and never expose the port to the internet.
+- There is a fixed list of actions and no way to run a command. A paired phone
+  can still type into a terminal, so treat it like the keyboard.
+- **The connection is plain HTTP.** Someone else on the same network could read
+  what you type or take over the session. Use it only on a network you trust,
+  do not type passwords through it, and never expose the port to the internet.
+
+## Limits
+
+- Typing and letter shortcuts assume the US keyboard layout.
+- Emoji and other text that layout cannot type is pasted, which replaces what
+  was on the clipboard.
+- The phone cannot wake a sleeping computer or turn it on.
+- Sleep is refused while something keeps the computer awake, such as playing
+  media.
+- Brightness changes a laptop's built-in screen only, not external monitors.
+- Restart and shut down show GNOME's own countdown on the computer.
+- Web search uses Google.
+- iPhones do not vibrate on taps.
 
 ## Troubleshooting
 
-**The phone cannot open the page.** Check that it is on the same Wi-Fi and that
-the server is running. Guest networks and "AP isolation" stop devices reaching
-each other.
+**`./remote start` stops with `UInputError`.** The server may not use
+`/dev/uinput` yet. Do [step 3](#3-allow-the-virtual-keyboard-and-mouse).
 
-**The home screen icon stopped connecting.** The laptop's IP address probably
-changed. The icon and its pairing belong to one address, so give the laptop a
-fixed one: reserve it in the router's admin page (`http://192.168.8.1` on the
-Zong device), or set it on the connection:
+**`No module named 'evdev'` or `'gi'`.** The environment was made without system
+packages or with another Python. Delete `.venv` and repeat
+[step 2](#2-set-up-the-project).
 
-```sh
-nmcli connection show --active      # find the connection's name
-nmcli connection modify "Wired connection 2" ipv4.method manual \
-  ipv4.addresses 192.168.8.101/24 ipv4.gateway 192.168.8.1 ipv4.dns 192.168.8.1
-nmcli connection up "Wired connection 2"
-```
+**The phone cannot open the page.** Check that both are on the same network,
+the server is running, the firewall allows the port, and no VPN is active on the
+phone. Guest networks and "AP isolation" stop devices reaching each other.
 
-A USB modem can come back under a new connection name after replugging; the
-router reservation avoids that.
+**It always says the computer is locked.** The server could not confirm an
+unlocked GNOME session. This is expected on other desktops, when nobody is
+logged in to the desktop, or when the server runs as a different user.
 
-**Permission denied on `/dev/uinput`.** Give the logged-in user access (the
-file name must sort before `73-seat-late.rules`):
+**The home screen icon stopped connecting.** The computer's IP address probably
+changed, and the icon and its pairing belong to one address. Reserve a fixed
+address for the computer in your router's settings, or on iPhone use the
+`.local` address.
 
-```sh
-echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' |
-  sudo tee /etc/udev/rules.d/70-phone-remote.rules
-sudo udevadm control --reload && sudo udevadm trigger
-```
+**Wrong characters appear.** Switch the computer to the US keyboard layout.
 
-**A window button does nothing or reports a missing shortcut.** The buttons press
-your GNOME shortcuts; set one in Settings, Keyboard.
+**Emoji or non-Latin text does not appear.** Check that `wl-clipboard` is
+installed and that you are in a Wayland session.
+
+**Volume controls are greyed out.** `wpctl get-volume @DEFAULT_AUDIO_SINK@` must
+work; it needs PipeWire and WirePlumber.
+
+**A window button reports a missing shortcut.** The buttons press your GNOME
+shortcuts. Set one in Settings, Keyboard.
 
 ## Development
 
 ```sh
 .venv/bin/python -m pytest   # server
-npm test                     # web app; needs Node, no packages
+npm test                     # web app; needs Node 22 or newer, no packages
 ```
 
 Tests use fake devices, so they never move your pointer or change settings.
@@ -151,3 +279,7 @@ Tests use fake devices, so they never move your pointer or change settings.
 |---|---|
 | `server/` | Web server, pairing, lock guard, input, audio, media, apps, desktop |
 | `web/` | The phone app: plain HTML, CSS and ES modules, no build step |
+| `tests/` | Python and JavaScript tests |
+
+Icons come from [Lucide](https://lucide.dev) under the ISC licence
+(`web/LICENSE-icons.txt`).
