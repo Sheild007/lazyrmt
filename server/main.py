@@ -131,6 +131,12 @@ async def websocket(request):
         await ws.close(code=UNAUTHORIZED, message=b"not paired")
         return ws
 
+    async with remote.guard.watching():
+        await _serve(ws, remote, auth, token)
+    return ws
+
+
+async def _serve(ws, remote, auth, token):
     queue, changed = asyncio.Queue(), asyncio.Event()
 
     async def push_state():
@@ -184,7 +190,6 @@ async def websocket(request):
         # and leave a mouse button or modifier stuck down.
         remote.input.release_all()
         await asyncio.gather(*tasks, return_exceptions=True)
-    return ws
 
 
 def create_app(remote, auth, hostname=None):

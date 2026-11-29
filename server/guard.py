@@ -6,6 +6,7 @@ anything other than a confirmed unlocked, active session blocks input.
 """
 
 import asyncio
+import contextlib
 import os
 import time
 
@@ -71,6 +72,7 @@ class LockGuard:
         self._clock = clock
         self._locked = True
         self._checked = float("-inf")
+        self._watchers = 0
 
     def input_allowed(self):
         return not self._locked and self._clock() - self._checked <= STALE_AFTER
@@ -92,7 +94,20 @@ class LockGuard:
         else:
             self._locked = False
 
-    async def run(self):
-        while True:
+    @contextlib.asynccontextmanager
+    async def watching(self):
+        """Keep the state current while a phone is connected."""
+        self._watchers += 1
+        try:
             await self.refresh()
+            yield
+        finally:
+            self._watchers -= 1
+
+    async def run(self):
+        # Nothing is read while no phone is connected, which saves battery. The
+        # state then goes stale, and stale already means blocked.
+        while True:
+            if self._watchers:
+                await self.refresh()
             await asyncio.sleep(POLL_INTERVAL)

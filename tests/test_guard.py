@@ -1,3 +1,4 @@
+import asyncio
 import os
 
 import pytest
@@ -61,6 +62,22 @@ async def test_block_takes_effect_at_once():
     await lock_guard.refresh()
     lock_guard.block()
     assert not lock_guard.input_allowed()
+
+
+async def test_state_is_only_read_while_a_phone_is_connected(monkeypatch):
+    monkeypatch.setattr(guard, "POLL_INTERVAL", 0.01)
+    reads = []
+    lock_guard = LockGuard(lambda: reads.append(1) or False)
+    task = asyncio.create_task(lock_guard.run())
+    await asyncio.sleep(0.05)
+    assert reads == [] and not lock_guard.input_allowed()
+    async with lock_guard.watching():
+        assert lock_guard.input_allowed()  # read before anything is accepted
+        await asyncio.sleep(0.05)
+    seen = len(reads)
+    await asyncio.sleep(0.05)
+    assert seen > 1 and len(reads) <= seen + 1
+    task.cancel()
 
 
 def fake_bus(monkeypatch, *, active=True, hint=False, shield=False, kind="wayland"):

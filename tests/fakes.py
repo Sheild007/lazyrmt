@@ -1,5 +1,7 @@
 """Stand-ins that record events, so tests never touch the real desktop."""
 
+import contextlib
+
 from server.input import VirtualInput
 
 
@@ -107,6 +109,10 @@ class FakeGuard:
 
     def block(self):
         self.allowed = False
+
+    @contextlib.asynccontextmanager
+    async def watching(self):
+        yield
 
     async def run(self):
         pass
