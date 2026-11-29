@@ -46,6 +46,12 @@
           <button id="keyboard-open"><svg aria-hidden="true"><use href="static/icons.svg#keyboard"/></svg><span>Type</span></button>
           <button data-key="esc"><b>esc</b><span>Escape</span></button>
         </div>
+        <div class="volume">
+          <button data-step="-1" aria-label="Volume down"><svg aria-hidden="true"><use href="static/icons.svg#minus"/></svg></button>
+          <input type="range" min="0" max="100" value="0" aria-label="Volume">
+          <button data-step="1" aria-label="Volume up"><svg aria-hidden="true"><use href="static/icons.svg#plus"/></svg></button>
+          <button data-mute aria-pressed="false" aria-label="Mute"><svg aria-hidden="true"><use href="static/icons.svg#volume-2"/></svg></button>
+        </div>
       </section>
     </main>
   </div>

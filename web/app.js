@@ -1,6 +1,7 @@
 import { Connection } from "./connection.js";
 import { attachKeyboard } from "./keyboard.js";
 import { attachTrackpad } from "./trackpad.js";
+import { attachVolume } from "./volume.js";
 
 const TOKEN = "remote.token";
 const $ = (id) => document.getElementById(id);
@@ -55,6 +56,7 @@ function showState(state) {
     keyboard.close();
   }
   $("locked-note").hidden = !state.locked;
+  volume.render(state.audio);
 }
 
 function showPairing(error = "") {
@@ -136,6 +138,7 @@ const trackpad = attachTrackpad($("trackpad"), send, tick);
 const keyboard = attachKeyboard({ sheet: $("keyboard"), field: $("typing"), send, tick });
 $("keyboard-open").addEventListener("click", () => keyboard.open());
 $("keyboard-close").addEventListener("click", () => keyboard.close());
+const volume = attachVolume([...document.querySelectorAll(".volume")], send, tick);
 
 // Closing the link while hidden makes the laptop release anything held, and
 // avoids resuming with a socket that died during sleep.

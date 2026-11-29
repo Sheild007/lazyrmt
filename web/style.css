@@ -176,6 +176,33 @@ main { flex: 1; min-height: 0; }
 .quick span { font-size: 12px; color: var(--secondary); }
 .quick b { font-size: 15px; line-height: 24px; }
 
+.volume { display: flex; align-items: center; gap: 8px; }
+.volume.unavailable { opacity: 0.35; pointer-events: none; }
+
+input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: var(--target);
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: pan-y; /* the slider takes horizontal movement */
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--tint) var(--level, 0%), var(--fill-pressed) var(--level, 0%));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
 /* A bottom sheet: it leaves the trackpad above it usable. The curve is the one
    commonly used to match the iOS sheet. */
 .sheet {
