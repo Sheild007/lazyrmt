@@ -1,0 +1,15 @@
+# Install: see "Start automatically" in README.md.
+[Unit]
+Description=Phone Remote
+# Needs the desktop's display and session bus, and should stop at logout.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# Change this path if the project lives somewhere else.
+ExecStart=%h/Documents/phone-remote/remote start
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target
