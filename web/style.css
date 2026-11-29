@@ -288,6 +288,8 @@ button:disabled { opacity: 0.3; pointer-events: none; }
 }
 .segmented button[aria-selected="true"] { background: var(--segment); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
 
+.view { display: flex; flex-direction: column; gap: 10px; }
+.apps > * { flex: none; }
 .apps input { flex: none; height: var(--target); padding: 0 14px; -webkit-appearance: none; appearance: none; }
 .grid {
   display: grid;
@@ -324,6 +326,110 @@ button:disabled { opacity: 0.3; pointer-events: none; }
 
 .search-actions button { font-size: 15px; font-weight: 600; }
 .sheet:not(.searching) .search-actions { display: none; }
+
+h3 {
+  padding: 0 14px 6px;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tiles button { flex-direction: column; height: 76px; font-size: 13px; }
+/* Last, so the two leftover buttons share the bottom row evenly. */
+.tiles button:last-child { grid-column: span 2; }
+
+.dpad {
+  display: grid;
+  grid-template-areas: ". up ." "left down right";
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.dpad button { height: 56px; }
+.dpad .up { grid-area: up; }
+.dpad .down { grid-area: down; }
+.dpad .left { grid-area: left; }
+.dpad .right { grid-area: right; }
+
+.danger { color: var(--red); }
+
+.system { gap: 22px; }
+.system > * { flex: none; }
+.card { overflow: hidden; border-radius: var(--radius); background: var(--surface); }
+.slider-row { display: flex; align-items: center; gap: 12px; padding: 4px 16px; }
+.slider-row input { flex: 1; }
+.list > * {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: none;
+}
+.list > * + * { border-top: 0.5px solid var(--separator); }
+.list button:active { transform: none; background: var(--fill-pressed); }
+.list label { justify-content: space-between; }
+.list label input[type="range"] { max-width: 60%; }
+
+input[switch], input.styled { margin-left: auto; }
+input.styled {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  flex: none;
+  border-radius: 16px;
+  background: var(--fill-pressed);
+  transition: background-color 200ms;
+}
+input.styled::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+input.styled:checked { background: var(--green); }
+input.styled:checked::after { transform: translateX(20px); }
+
+/* Confirmation for actions that end the session, as an iOS action sheet. */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 300ms, visibility 0s 300ms;
+}
+.scrim.open { opacity: 1; visibility: visible; transition: opacity 300ms, visibility 0s; }
+.action-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 420px);
+  transform: translateY(100%);
+  transition: transform 400ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.scrim.open .action-sheet { transform: none; }
+.action-sheet p { padding: 16px; text-align: center; font-size: 13px; color: var(--secondary); }
+.action-sheet button { width: 100%; min-height: 56px; font-size: 20px; }
+.action-sheet .card button { border-radius: 0; border-top: 0.5px solid var(--separator); }
+.action-sheet [data-no] { font-weight: 600; color: var(--tint); }
 
 /* A bottom sheet: it leaves the trackpad above it usable. The curve is the one
    commonly used to match the iOS sheet. */

@@ -2,6 +2,7 @@ import { attachApps } from "./apps.js";
 import { Connection } from "./connection.js";
 import { attachKeyboard } from "./keyboard.js";
 import { attachMedia } from "./media.js";
+import { attachSystem } from "./system.js";
 import { attachTrackpad } from "./trackpad.js";
 import { attachVolume } from "./volume.js";
 
@@ -58,7 +59,9 @@ function showState(state) {
   if (state.locked) {
     trackpad.cancel();
     keyboard.close();
+    system.close();
   }
+  system.render(state.brightness);
   $("locked-note").hidden = !state.locked;
   volume.render(state.audio);
   media.render(state.media);
@@ -87,6 +90,7 @@ function showPairing(error = "") {
   connection?.stop();
   connection = null;
   keyboard.close();
+  system.close();
   $("app").hidden = true;
   $("pair").hidden = false;
   $("pair-error").textContent = error;
@@ -177,6 +181,29 @@ const apps = attachApps($("tab-apps"), send, (app) => {
   tick();
   toast(send({ t: "launch", app: app.id }) ? `Opening ${app.name}` : "Not connected");
 });
+const system = attachSystem({
+  root: $("tab-system"),
+  sheet: $("confirm"),
+  send,
+  tick,
+  storage,
+  pointer: trackpad,
+});
+for (const button of document.querySelectorAll("[data-window]")) {
+  button.addEventListener("click", () => {
+    tick();
+    send({ t: "window", action: button.dataset.window });
+  });
+}
+for (const choice of document.querySelectorAll("[data-view]")) {
+  choice.addEventListener("click", () => {
+    tick();
+    for (const other of document.querySelectorAll("[data-view]")) {
+      other.setAttribute("aria-selected", other === choice);
+      $(`view-${other.dataset.view}`).hidden = other !== choice;
+    }
+  });
+}
 $("mic").addEventListener("click", () => {
   tick();
   send({ t: "mic_mute" });

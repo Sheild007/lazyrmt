@@ -72,16 +72,67 @@
         <button id="mic" aria-pressed="false"><svg aria-hidden="true"><use href="static/icons.svg#mic"/></svg><span>Microphone on</span></button>
       </section>
       <section id="tab-apps" class="panel apps" role="tabpanel" data-unlocked hidden>
-        <input type="search" placeholder="Search apps" aria-label="Search apps"
-               autocapitalize="none" autocorrect="off" autocomplete="off" enterkeyhint="go">
-        <div class="grid"></div>
-        <p class="empty"></p>
+        <div class="segmented" data-switcher>
+          <button data-view="launcher" aria-selected="true">Apps</button>
+          <button data-view="windows" aria-selected="false">Windows</button>
+        </div>
+        <div id="view-launcher" class="view">
+          <input type="search" placeholder="Search apps" aria-label="Search apps"
+                 autocapitalize="none" autocorrect="off" autocomplete="off" enterkeyhint="go">
+          <div class="grid"></div>
+          <p class="empty"></p>
+        </div>
+        <div id="view-windows" class="view" hidden>
+          <div class="tiles">
+            <button data-window="switch"><svg aria-hidden="true"><use href="static/icons.svg#arrow-left-right"/></svg><span>Last app</span></button>
+            <button data-window="maximize"><svg aria-hidden="true"><use href="static/icons.svg#maximize"/></svg><span>Maximize</span></button>
+            <button class="danger" data-window="close"><svg aria-hidden="true"><use href="static/icons.svg#x"/></svg><span>Close</span></button>
+            <button data-window="tile_left"><svg aria-hidden="true"><use href="static/icons.svg#panel-left"/></svg><span>Tile left</span></button>
+            <button data-window="fullscreen"><svg aria-hidden="true"><use href="static/icons.svg#maximize-2"/></svg><span>Full screen</span></button>
+            <button data-window="tile_right"><svg aria-hidden="true"><use href="static/icons.svg#panel-right"/></svg><span>Tile right</span></button>
+            <button data-window="minimize"><svg aria-hidden="true"><use href="static/icons.svg#minimize-2"/></svg><span>Minimize</span></button>
+            <button data-key="super"><svg aria-hidden="true"><use href="static/icons.svg#command"/></svg><span>Overview</span></button>
+          </div>
+          <h3>Workspaces</h3>
+          <div class="dpad">
+            <button data-window="workspace_up" class="up" aria-label="Workspace up"><svg aria-hidden="true"><use href="static/icons.svg#arrow-up"/></svg></button>
+            <button data-window="workspace_left" class="left" aria-label="Workspace left"><svg aria-hidden="true"><use href="static/icons.svg#arrow-left"/></svg></button>
+            <button data-window="workspace_down" class="down" aria-label="Workspace down"><svg aria-hidden="true"><use href="static/icons.svg#arrow-down"/></svg></button>
+            <button data-window="workspace_right" class="right" aria-label="Workspace right"><svg aria-hidden="true"><use href="static/icons.svg#arrow-right"/></svg></button>
+          </div>
+        </div>
+      </section>
+      <section id="tab-system" class="panel system" role="tabpanel" hidden>
+        <div id="brightness-card" data-unlocked>
+          <h3>Brightness</h3>
+          <div class="card slider-row">
+            <svg aria-hidden="true"><use href="static/icons.svg#sun"/></svg>
+            <input id="brightness" type="range" min="5" max="100" aria-label="Screen brightness">
+          </div>
+        </div>
+        <div data-unlocked>
+          <h3>Power</h3>
+          <div class="card list">
+            <button data-power="lock"><svg aria-hidden="true"><use href="static/icons.svg#lock"/></svg>Lock</button>
+            <button data-power="sleep"><svg aria-hidden="true"><use href="static/icons.svg#moon"/></svg>Sleep</button>
+            <button data-power="restart"><svg aria-hidden="true"><use href="static/icons.svg#rotate-cw"/></svg>Restart</button>
+            <button data-power="shutdown" class="danger"><svg aria-hidden="true"><use href="static/icons.svg#power"/></svg>Shut Down</button>
+          </div>
+        </div>
+        <div>
+          <h3>Trackpad</h3>
+          <div class="card list">
+            <label>Speed<input id="speed" type="range" min="0.5" max="3" step="0.1"></label>
+            <label>Natural scrolling<input id="natural" type="checkbox" switch></label>
+          </div>
+        </div>
       </section>
     </main>
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="remote" aria-selected="true"><svg aria-hidden="true"><use href="static/icons.svg#touchpad"/></svg><span>Remote</span></button>
       <button role="tab" data-tab="media" aria-selected="false"><svg aria-hidden="true"><use href="static/icons.svg#music"/></svg><span>Media</span></button>
       <button role="tab" data-tab="apps" aria-selected="false"><svg aria-hidden="true"><use href="static/icons.svg#layout-grid"/></svg><span>Apps</span></button>
+      <button role="tab" data-tab="system" aria-selected="false"><svg aria-hidden="true"><use href="static/icons.svg#laptop"/></svg><span>Laptop</span></button>
     </nav>
   </div>
 
@@ -114,6 +165,16 @@
       <button data-mod="alt" aria-pressed="false">Alt</button>
       <button data-mod="shift" aria-pressed="false">Shift</button>
       <button data-mod="super" aria-pressed="false">Super</button>
+    </div>
+  </div>
+
+  <div id="confirm" class="scrim">
+    <div class="action-sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
+      <div class="card">
+        <p id="confirm-text"></p>
+        <button data-yes class="danger"></button>
+      </div>
+      <button data-no class="card">Cancel</button>
     </div>
   </div>
 
