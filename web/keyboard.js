@@ -93,7 +93,9 @@ export function attachKeyboard({ sheet, field, send, tick }) {
 
   const show = (value) => {
     if (field.value !== value) field.value = value;
-    field.setSelectionRange(value.length, value.length);
+    // Only while typing: iOS focuses a field whose selection is set, which would
+    // open the keyboard when a key outside the sheet is pressed.
+    if (document.activeElement === field) field.setSelectionRange(value.length, value.length);
     for (const button of document.querySelectorAll("[data-mod]")) {
       button.setAttribute("aria-pressed", session.modifiers.has(button.dataset.mod));
     }
@@ -158,6 +160,7 @@ export function attachKeyboard({ sheet, field, send, tick }) {
       sheet.classList.add("open");
       show(session.reset());
       field.focus();
+      show(session.value); // now focused, so the cursor goes to the end
     },
     close,
   };
