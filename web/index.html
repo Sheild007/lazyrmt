@@ -11,9 +11,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Remote">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- Not black-translucent: that forces white status bar text, which would be
+       unreadable on the light background. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="format-detection" content="telephone=no">
   <title>Remote</title>
+  <link rel="manifest" href="static/manifest.webmanifest">
+  <link rel="icon" href="static/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="static/icons/icon-180.png">
   <link rel="stylesheet" href="static/style.css">
   <script type="module" src="static/app.js"></script>
 </head>

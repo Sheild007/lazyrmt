@@ -98,10 +98,10 @@ function showPairing(error = "") {
   const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   const hint = $("install-hint");
   hint.hidden = standalone;
-  hint.textContent =
-    "Want it to open like an app? First add this page to your Home Screen " +
-    "(iPhone: Share, then Add to Home Screen. Android: menu, then Add to Home screen) " +
-    "and pair from the new icon.";
+  const steps = /iPhone|iPad/.test(navigator.userAgent)
+    ? "tap Share, then Add to Home Screen"
+    : "open the browser menu, then Add to Home screen";
+  hint.textContent = `To use it like an app, first ${steps}. Then pair from the new icon.`;
 }
 
 function showApp(token) {
@@ -132,14 +132,18 @@ function showApp(token) {
   connection.start();
 }
 
+let pairing = false;
+
 async function pair(event) {
   event.preventDefault();
+  if (pairing) return; // Pair tapped while the automatic submit is running
   const code = $("code").value.replace(/\D/g, "");
   if (code.length !== 6) {
     $("pair-error").textContent = "The code has six digits.";
     return;
   }
   const name = /iPhone|iPad|Android/.exec(navigator.userAgent)?.[0] ?? "Browser";
+  pairing = true;
   try {
     const response = await fetch("/api/pair", {
       method: "POST",
@@ -158,10 +162,17 @@ async function pair(event) {
     showApp(token);
   } catch {
     $("pair-error").textContent = "Could not reach the laptop.";
+  } finally {
+    pairing = false;
   }
 }
 
 $("pair-form").addEventListener("submit", pair);
+// The iPhone number pad has no Go key and can cover the button, so the sixth
+// digit submits.
+$("code").addEventListener("input", () => {
+  if ($("code").value.replace(/\D/g, "").length === 6) $("pair-form").requestSubmit();
+});
 
 const trackpad = attachTrackpad($("trackpad"), send, tick);
 const keyboard = attachKeyboard({ sheet: $("keyboard"), field: $("typing"), send, tick });
