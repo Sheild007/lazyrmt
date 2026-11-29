@@ -257,7 +257,7 @@ input[type="range"]::-webkit-slider-thumb {
 .track p { color: var(--secondary); min-height: 1.35em; }
 
 .progress.unavailable { visibility: hidden; }
-.progress input { width: 100%; height: 30px; }
+.progress input { width: 100%; }
 .times {
   display: flex;
   justify-content: space-between;
@@ -276,16 +276,18 @@ button:disabled { opacity: 0.3; pointer-events: none; }
 
 .segmented { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--fill); }
 .segmented button {
+  position: relative;
   flex: 1;
   min-width: 0;
-  min-height: 32px;
-  overflow: hidden;
+  min-height: 36px;
   white-space: nowrap;
   border-radius: 8px;
   background: none;
   font-size: 13px;
   font-weight: 600;
 }
+/* Looks like an iOS segment but accepts touches over the full 44px. */
+.segmented button::after { content: ""; position: absolute; inset: -4px 0; }
 .segmented button[aria-selected="true"] { background: var(--segment); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15); }
 
 .view { display: flex; flex-direction: column; gap: 10px; }
@@ -473,8 +475,10 @@ button.plain { background: none; color: var(--tint); font-weight: 600; }
 [aria-pressed="true"], [aria-pressed="true"]:active { background: var(--tint); color: #fff; }
 
 .pair {
+  overflow-y: auto;
   align-items: center;
-  justify-content: center;
+  /* "safe" keeps the top reachable when the content is taller than the screen. */
+  justify-content: safe center;
   gap: 14px;
   padding: 24px;
   text-align: center;
@@ -512,11 +516,44 @@ button.plain { background: none; color: var(--tint); font-weight: 600; }
   z-index: 30;
 }
 
+/* Sideways, height is scarce: controls move beside the trackpad and cover. */
+@media (orientation: landscape) and (max-height: 520px) {
+  header { padding-block: 4px; }
+  .panel { padding-bottom: 6px; }
+  .tabs button { flex-direction: row; justify-content: center; gap: 6px; font-size: 12px; }
+
+  #tab-remote {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  #tab-remote .trackpad { grid-row: 1 / span 2; min-height: 0; }
+  #tab-remote .quick { align-self: end; }
+
+  .media { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-content: start; column-gap: 16px; row-gap: 4px; }
+  .media > * { grid-column: 2; }
+  .media .art { grid-column: 1; grid-row: 1 / span 6; }
+  .transport button { height: 48px; }
+
+  .tiles { grid-template-columns: repeat(4, 1fr); }
+  .tiles button { height: 60px; }
+  .tiles button:last-child { grid-column: auto; }
+}
+
+@media (prefers-contrast: more) {
+  :root { --secondary: var(--text); --material: var(--surface); --thick-material: var(--surface); }
+  button, .card { outline: 1px solid var(--separator); }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   :root { --material: var(--surface); --thick-material: var(--surface); }
 }
 
+/* No movement; sheets cross-fade instead of sliding. */
 @media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 1ms !important; }
+  button, input.styled, input.styled::after { transition: none; }
   button:active { transform: none; }
+  .sheet { transform: none; opacity: 0; transition: opacity 200ms, visibility 0s 200ms; }
+  .sheet.open { opacity: 1; transition: opacity 200ms, visibility 0s; }
+  .action-sheet { transform: none; transition: none; }
 }
