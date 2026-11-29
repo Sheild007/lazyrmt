@@ -9,6 +9,7 @@ import sys
 
 from aiohttp import web
 
+from .apps import Apps
 from .assets import Assets
 from .audio import Audio
 from .auth import CODE_TTL, Auth
@@ -44,7 +45,7 @@ def start(port):
     virtual_input = VirtualInput.create()
     guard = LockGuard(SessionReader().is_locked, on_block=virtual_input.release_all)
     assets = Assets()
-    remote = Remote(virtual_input, Audio(), guard, Media(assets), assets)
+    remote = Remote(virtual_input, Audio(), guard, Media(assets), assets, Apps(assets))
     app = create_app(remote, Auth())
     # Flushed so the address shows in the journal as soon as a service starts.
     print("Open on your phone:", *urls(port), sep="\n  ", flush=True)

@@ -8,6 +8,10 @@ import math
 MAX_STEP = 2000
 MAX_TEXT = 2000
 MAX_CHORD = 5
+MAX_QUERY = 500
+# Time for GNOME's overview to appear before typing into it. The animation takes
+# about a quarter of a second; the rest is margin.
+OVERVIEW_DELAY = 0.35
 
 # Everything else needs an unlocked laptop, so a new action is blocked on the
 # lock screen unless someone deliberately adds it here.
@@ -15,12 +19,13 @@ ALLOWED_WHILE_LOCKED = frozenset({"volume", "mute", "mic_mute", "media", "seek"}
 
 
 class Remote:
-    def __init__(self, virtual_input, audio, guard, media, assets):
+    def __init__(self, virtual_input, audio, guard, media, assets, apps):
         self.input = virtual_input
         self.audio = audio
         self.guard = guard
         self.media = media
         self.assets = assets
+        self.apps = apps
         self._actions = {
             "move": self._move,
             "scroll": self._scroll,
@@ -33,17 +38,25 @@ class Remote:
             "mic_mute": self._mic_mute,
             "media": self._media,
             "seek": self._seek,
+            "apps": self._apps,
+            "launch": self._launch,
+            "search": self._search,
+            "web_search": self._web_search,
         }
 
     async def handle(self, message):
-        """Run one action. Returns False if the lock guard refused it."""
+        """Run one action.
+
+        Returns False if the lock guard refused it, a message for the phone if
+        the action has an answer, and True otherwise.
+        """
         if not isinstance(message, dict) or message.get("t") not in self._actions:
             raise ValueError("unknown action")
         kind = message["t"]
         if kind not in ALLOWED_WHILE_LOCKED and not self.guard.input_allowed():
             return False
-        await self._actions[kind](message)
-        return True
+        answer = await self._actions[kind](message)
+        return answer or True
 
     async def state(self):
         state = {"locked": not self.guard.input_allowed()}
@@ -99,6 +112,31 @@ class Remote:
 
     async def _mic_mute(self, message):
         await self.audio.toggle_mic_mute()
+
+    async def _apps(self, message):
+        return {"t": "apps", "apps": self.apps.list()}
+
+    async def _launch(self, message):
+        await self._close_overview()
+        await self.apps.launch(message.get("app"))
+
+    async def _search(self, message):
+        """Open GNOME's search; what is typed next goes into it."""
+        if not await asyncio.to_thread(self.apps.overview_open):
+            self.input.tap("super")
+            await asyncio.sleep(OVERVIEW_DELAY)
+
+    async def _web_search(self, message):
+        query = message.get("query")
+        if not isinstance(query, str) or not 0 < len(query.strip()) <= MAX_QUERY:
+            raise ValueError("type something to search for")
+        await self._close_overview()
+        await self.apps.search_web(query.strip())
+
+    async def _close_overview(self):
+        # Otherwise the new window opens behind the overview.
+        if await asyncio.to_thread(self.apps.overview_open):
+            self.input.tap("super")
 
     async def _media(self, message):
         await asyncio.to_thread(self.media.command, message.get("player"), message.get("action"))

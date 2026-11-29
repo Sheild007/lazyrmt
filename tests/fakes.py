@@ -60,6 +60,25 @@ class FakeMedia:
         self.calls.append((player, "seek", position))
 
 
+class FakeApps:
+    def __init__(self, apps=()):
+        self.calls = []
+        self.apps = list(apps)
+        self.overview = False
+
+    def list(self):
+        return self.apps
+
+    async def launch(self, app_id):
+        self.calls.append(("launch", app_id))
+
+    async def search_web(self, query):
+        self.calls.append(("web", query))
+
+    def overview_open(self):
+        return self.overview
+
+
 class FakeGuard:
     def __init__(self, allowed=True):
         self.allowed = allowed

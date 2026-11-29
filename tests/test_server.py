@@ -9,7 +9,7 @@ from server.assets import Assets
 from server.auth import Auth
 from server.main import UNAUTHORIZED, create_app, host_allowed
 from server.remote import Remote
-from tests.fakes import FakeAudio, FakeGuard, FakeMedia, fake_input
+from tests.fakes import FakeApps, FakeAudio, FakeGuard, FakeMedia, fake_input
 
 NAMES = frozenset({"localhost", "fedora", "fedora.local"})
 
@@ -34,7 +34,10 @@ class Rig:
         self.auth = Auth(tmp_path)
         self.media = FakeMedia()
         self.assets = Assets()
-        self.remote = Remote(self.virtual, self.audio, self.guard, self.media, self.assets)
+        self.apps = FakeApps([{"id": "files.desktop", "name": "Files", "icon": None}])
+        self.remote = Remote(
+            self.virtual, self.audio, self.guard, self.media, self.assets, self.apps
+        )
 
     async def __aenter__(self):
         self.client = TestClient(TestServer(create_app(self.remote, self.auth, "fedora")))
@@ -123,12 +126,17 @@ async def test_locked_laptop_accepts_only_audio(rig):
         {"t": "text", "insert": "secret", "backspace": 2},
         {"t": "volume", "level": 0.2},
         {"t": "media", "player": "spotify", "action": "next"},
+        {"t": "apps"},
+        {"t": "launch", "app": "files.desktop"},
+        {"t": "search"},
+        {"t": "web_search", "query": "x"},
     ):
         await ws.send_json(message)
     await settle(ws)
     assert rig.log == [] and rig.pasted == []
     assert rig.audio.calls == [("volume", 0.2)]
     assert rig.media.calls == [("spotify", "next")]
+    assert rig.apps.calls == []
 
 
 async def test_typing_stops_when_the_laptop_locks(rig):
@@ -196,3 +204,27 @@ async def test_only_registered_images_can_be_downloaded(rig, tmp_path):
     assert (await rig.client.get(rig.assets.url(secret))).status == 404
     assert (await rig.client.get("/asset/made-up")).status == 404
     assert (await rig.client.get("/asset/..%2F..%2Fetc%2Fpasswd")).status == 404
+
+
+async def test_app_list_is_sent_back(rig):
+    ws = await rig.connect()
+    await ws.send_json({"t": "apps"})
+    assert (await reply(ws, "apps"))["apps"][0]["id"] == "files.desktop"
+
+
+@pytest.mark.parametrize("overview, presses", [(False, 2), (True, 0)])
+async def test_search_opens_the_overview_only_if_closed(rig, overview, presses):
+    rig.apps.overview = overview
+    ws = await rig.connect()
+    await ws.send_json({"t": "search"})
+    await settle(ws)
+    assert len(rig.log) == presses
+
+
+async def test_opening_something_closes_the_overview_first(rig):
+    rig.apps.overview = True
+    ws = await rig.connect()
+    await ws.send_json({"t": "web_search", "query": "  weather  "})
+    await settle(ws)
+    assert [code for _, _, code, _ in rig.log] == [e.KEY_LEFTMETA] * 2
+    assert rig.apps.calls == [("web", "weather")]

@@ -15,8 +15,7 @@ _SIGNATURES = (
     (b"\x89PNG\r\n\x1a\n", "image/png"),
     (b"\xff\xd8\xff", "image/jpeg"),
     (b"GIF8", "image/gif"),
-    (b"<svg", "image/svg+xml"),
-    (b"<?xml", "image/svg+xml"),
+    (b"\x00\x00\x01\x00", "image/x-icon"),
 )
 
 
@@ -27,6 +26,9 @@ def image_type(data):
     for signature, kind in _SIGNATURES:
         if data.startswith(signature):
             return kind
+    # SVG files often begin with a comment or an XML declaration.
+    if data.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<") and b"<svg" in data[:4096]:
+        return "image/svg+xml"
     return None
 
 

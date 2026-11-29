@@ -90,7 +90,13 @@ def test_old_assets_are_forgotten():
 
 @pytest.mark.parametrize(
     "data, kind",
-    [(b"\xff\xd8\xff\xe0", "image/jpeg"), (b"RIFF0000WEBPVP8 ", "image/webp"), (b"hello", None)],
+    [
+        (b"\xff\xd8\xff\xe0", "image/jpeg"),
+        (b"RIFF0000WEBPVP8 ", "image/webp"),
+        (b'<?xml version="1.0"?>\n<!-- icon -->\n<svg/>', "image/svg+xml"),
+        (b"<html></html>", None),
+        (b"hello <svg>", None),
+    ],
 )
 def test_image_type(data, kind):
     assert image_type(data) == kind

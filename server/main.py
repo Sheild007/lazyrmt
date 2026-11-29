@@ -152,7 +152,7 @@ async def websocket(request):
                 await ws.close(code=UNAUTHORIZED, message=b"not paired")
                 return
             try:
-                done = await remote.handle(message)
+                result = await remote.handle(message)
             except (ValueError, OSError) as error:
                 await ws.send_json({"t": "error", "message": str(error)})
                 continue
@@ -160,7 +160,9 @@ async def websocket(request):
                 log.exception("action failed")
                 await ws.send_json({"t": "error", "message": "that did not work"})
                 continue
-            if not done or message["t"] not in SILENT:
+            if isinstance(result, dict):
+                await ws.send_json(result)
+            if result is False or message["t"] not in SILENT:
                 changed.set()
 
     # Actions run beside the receive loop: while a long text is being typed the
