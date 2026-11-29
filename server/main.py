@@ -10,6 +10,8 @@ from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
+from .assets import image_type
+
 WEB = Path(__file__).resolve().parent.parent / "web"
 
 AUTH_TIMEOUT = 5
@@ -79,6 +81,22 @@ async def add_headers(_request, response):
 
 async def index(_request):
     return web.FileResponse(WEB / "index.html")
+
+
+async def asset(request):
+    # No token needed: the names are random and only sent to paired phones, and
+    # an <img> element cannot attach one.
+    path = request.app[REMOTE].assets.path(request.match_info["name"])
+    if path is None:
+        raise web.HTTPNotFound()
+    try:
+        data = await asyncio.to_thread(Path(path).read_bytes)
+    except OSError:
+        raise web.HTTPNotFound() from None
+    kind = image_type(data)
+    if kind is None:
+        raise web.HTTPNotFound()
+    return web.Response(body=data, content_type=kind)
 
 
 async def pair(request):
@@ -175,6 +193,7 @@ def create_app(remote, auth, hostname=None):
     app[HOSTNAMES] = frozenset({"localhost", name, f"{name.split('.')[0]}.local"})
     app.on_response_prepare.append(add_headers)
     app.router.add_get("/", index)
+    app.router.add_get("/asset/{name}", asset)
     app.router.add_post("/api/pair", pair)
     app.router.add_get("/ws", websocket)
     app.router.add_static("/static", WEB)

@@ -1,5 +1,6 @@
 """Turns messages from the phone into actions on the laptop."""
 
+import asyncio
 import math
 
 # Largest pointer or scroll step in one message; anything bigger is a bug or an
@@ -10,14 +11,16 @@ MAX_CHORD = 5
 
 # Everything else needs an unlocked laptop, so a new action is blocked on the
 # lock screen unless someone deliberately adds it here.
-ALLOWED_WHILE_LOCKED = frozenset({"volume", "mute", "mic_mute"})
+ALLOWED_WHILE_LOCKED = frozenset({"volume", "mute", "mic_mute", "media", "seek"})
 
 
 class Remote:
-    def __init__(self, virtual_input, audio, guard):
+    def __init__(self, virtual_input, audio, guard, media, assets):
         self.input = virtual_input
         self.audio = audio
         self.guard = guard
+        self.media = media
+        self.assets = assets
         self._actions = {
             "move": self._move,
             "scroll": self._scroll,
@@ -28,6 +31,8 @@ class Remote:
             "volume": self._volume,
             "mute": self._mute,
             "mic_mute": self._mic_mute,
+            "media": self._media,
+            "seek": self._seek,
         }
 
     async def handle(self, message):
@@ -46,6 +51,11 @@ class Remote:
             state["audio"] = await self.audio.state()
         except (OSError, ValueError):
             state["audio"] = None
+        try:
+            # D-Bus calls block, so they run outside the event loop.
+            state["media"] = await asyncio.to_thread(self.media.players)
+        except Exception:
+            state["media"] = []
         return state
 
     async def _move(self, message):
@@ -89,6 +99,13 @@ class Remote:
 
     async def _mic_mute(self, message):
         await self.audio.toggle_mic_mute()
+
+    async def _media(self, message):
+        await asyncio.to_thread(self.media.command, message.get("player"), message.get("action"))
+
+    async def _seek(self, message):
+        position = _number(message, "position")
+        await asyncio.to_thread(self.media.seek, message.get("player"), position)
 
 
 def _number(message, key):

@@ -5,10 +5,11 @@ from aiohttp import WSMsgType, WSServerHandshakeError
 from aiohttp.test_utils import TestClient, TestServer
 from evdev import ecodes as e
 
+from server.assets import Assets
 from server.auth import Auth
 from server.main import UNAUTHORIZED, create_app, host_allowed
 from server.remote import Remote
-from tests.fakes import FakeAudio, FakeGuard, fake_input
+from tests.fakes import FakeAudio, FakeGuard, FakeMedia, fake_input
 
 NAMES = frozenset({"localhost", "fedora", "fedora.local"})
 
@@ -31,7 +32,9 @@ class Rig:
         self.audio = FakeAudio()
         self.guard = FakeGuard()
         self.auth = Auth(tmp_path)
-        self.remote = Remote(self.virtual, self.audio, self.guard)
+        self.media = FakeMedia()
+        self.assets = Assets()
+        self.remote = Remote(self.virtual, self.audio, self.guard, self.media, self.assets)
 
     async def __aenter__(self):
         self.client = TestClient(TestServer(create_app(self.remote, self.auth, "fedora")))
@@ -119,11 +122,13 @@ async def test_locked_laptop_accepts_only_audio(rig):
         {"t": "key", "keys": ["enter"]},
         {"t": "text", "insert": "secret", "backspace": 2},
         {"t": "volume", "level": 0.2},
+        {"t": "media", "player": "spotify", "action": "next"},
     ):
         await ws.send_json(message)
     await settle(ws)
     assert rig.log == [] and rig.pasted == []
     assert rig.audio.calls == [("volume", 0.2)]
+    assert rig.media.calls == [("spotify", "next")]
 
 
 async def test_typing_stops_when_the_laptop_locks(rig):
@@ -180,3 +185,14 @@ async def test_unpairing_closes_a_live_connection(rig):
             break
     assert message.data == UNAUTHORIZED
     assert rig.log == []
+
+
+async def test_only_registered_images_can_be_downloaded(rig, tmp_path):
+    picture, secret = tmp_path / "art", tmp_path / "secret"
+    picture.write_bytes(b"\x89PNG\r\n\x1a\n....")
+    secret.write_text("password")
+    response = await rig.client.get(rig.assets.url(picture))
+    assert response.status == 200 and response.content_type == "image/png"
+    assert (await rig.client.get(rig.assets.url(secret))).status == 404
+    assert (await rig.client.get("/asset/made-up")).status == 404
+    assert (await rig.client.get("/asset/..%2F..%2Fetc%2Fpasswd")).status == 404

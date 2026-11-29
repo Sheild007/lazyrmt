@@ -45,6 +45,21 @@ class FakeAudio:
         self.calls.append(("mic_mute",))
 
 
+class FakeMedia:
+    def __init__(self, players=()):
+        self.calls = []
+        self.list = list(players)
+
+    def players(self):
+        return self.list
+
+    def command(self, player, action):
+        self.calls.append((player, action))
+
+    def seek(self, player, position):
+        self.calls.append((player, "seek", position))
+
+
 class FakeGuard:
     def __init__(self, allowed=True):
         self.allowed = allowed
