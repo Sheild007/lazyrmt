@@ -1,5 +1,9 @@
 // The "now playing" screen.
 
+// While the knob is being dragged, reports are ignored for this long after its
+// last movement. Not indefinite: no "change" event follows a drag that ends
+// where it began.
+const DRAG_MS = 4000;
 // After seeking, reports from the laptop are ignored this long so the knob does
 // not jump back to the old position.
 const SETTLE_MS = 1200;
@@ -101,10 +105,11 @@ export function attachMedia(root, send, tick) {
   }
 
   position.addEventListener("input", () => {
-    holdUntil = Infinity; // while dragging
+    holdUntil = performance.now() + DRAG_MS;
     showTimes(Number(position.value));
   });
   position.addEventListener("change", () => {
+    if (!current) return; // the player quit during the drag
     holdUntil = performance.now() + SETTLE_MS;
     send({ t: "seek", player: current.id, position: Number(position.value) });
   });
