@@ -1,0 +1,4 @@
+# Lets the person logged in at the computer create the virtual keyboard and
+# mouse. The file name must sort before 73-seat-late.rules, which applies
+# "uaccess".
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

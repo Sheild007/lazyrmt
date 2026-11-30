@@ -1,0 +1,12 @@
+#!/usr/bin/python3 -I
+# -I ignores PYTHONPATH and the user's own packages, so another Python setup
+# (Anaconda, say) cannot interfere with the distribution's libraries.
+import sys
+
+# Never leave compiled files behind, even if someone runs this with sudo.
+sys.dont_write_bytecode = True
+sys.path.insert(0, "/usr/share/lazyrmt")
+
+from lazyrmt.__main__ import main  # noqa: E402
+
+sys.exit(main())

@@ -1,0 +1,80 @@
+# One description builds both packages; run through packaging/build.sh.
+# https://nfpm.goreleaser.com/docs/configuration
+name: lazyrmt
+arch: all # becomes "noarch" for rpm: there is nothing compiled
+version: ${VERSION}
+release: "1"
+section: utils
+maintainer: Sheild007 <114907632+Sheild007@users.noreply.github.com>
+description: Control a Linux (GNOME) computer from a phone browser
+homepage: https://github.com/Sheild007/lazyrmt
+license: MIT
+umask: 0o022
+
+contents:
+  - dst: /usr/share/lazyrmt
+    type: dir
+  - src: ./dist/stage/lazyrmt
+    dst: /usr/share/lazyrmt/lazyrmt
+    type: tree
+  - src: ./packaging/lazyrmt
+    dst: /usr/bin/lazyrmt
+    file_info:
+      mode: 0755
+  - src: ./packaging/lazyrmt.service
+    dst: /usr/lib/systemd/user/lazyrmt.service
+  - src: ./packaging/70-lazyrmt.rules
+    dst: /usr/lib/udev/rules.d/70-lazyrmt.rules
+  - src: ./packaging/modules-load.conf
+    dst: /usr/lib/modules-load.d/lazyrmt.conf
+  - src: ./packaging/firewalld.xml
+    dst: /usr/lib/firewalld/services/lazyrmt.xml
+  - src: ./README.md
+    dst: /usr/share/doc/lazyrmt/README.md
+  - src: ./LICENSE
+    dst: /usr/share/licenses/lazyrmt/LICENSE
+    packager: rpm
+  - src: ./LICENSE
+    dst: /usr/share/doc/lazyrmt/copyright
+    packager: deb
+  - src: ./packaging/ufw-profile
+    dst: /etc/ufw/applications.d/lazyrmt
+    type: config
+    packager: deb
+
+scripts:
+  postinstall: ./packaging/postinstall.sh
+  postremove: ./packaging/postremove.sh
+
+overrides:
+  rpm:
+    depends:
+      - python3
+      - python3-aiohttp
+      - python3-evdev
+      - python3-gobject
+      - gtk4 # app icons
+      - gtk3 # provides gtk-launch
+      - wireplumber
+      - pulseaudio-utils # pactl, to notice volume changes
+      - wl-clipboard
+      - xdg-utils
+      - systemd
+    recommends:
+      - qrencode
+  deb:
+    depends:
+      - python3
+      - python3-aiohttp
+      - python3-evdev
+      - python3-gi
+      - gir1.2-gtk-4.0
+      - libgtk-3-bin
+      - wireplumber
+      - pulseaudio-utils
+      - wl-clipboard
+      - xdg-utils
+      - systemd
+      - udev
+    recommends:
+      - qrencode

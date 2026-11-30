@@ -1,0 +1,4 @@
+[lazyrmt]
+title=lazyrmt phone remote
+description=Phone remote control of this computer; open only on trusted networks
+ports=8765/tcp

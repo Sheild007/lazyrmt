@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>lazyrmt</short>
+  <description>Phone remote control of this computer. Open it only on networks you trust.</description>
+  <port protocol="tcp" port="8765"/>
+</service>
