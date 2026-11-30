@@ -1,4 +1,4 @@
-# Phone Remote
+# lazyrmt
 
 Control a Linux (GNOME) computer from an iPhone or Android browser: trackpad,
 keyboard, volume, media, apps, windows and power.
@@ -42,8 +42,8 @@ First time here? [Install](#install) it, then come back.
 ### 1. Start it on the computer
 
 ```sh
-./remote start    # leave running, or set it to start automatically
-./remote pair     # in a second terminal: shows the address and a six digit code
+./run start    # leave running, or set it to start automatically
+./run pair     # in a second terminal: shows the address and a six digit code
 ```
 
 ### 2. Open it on the phone
@@ -100,9 +100,9 @@ shortcut.
 
 | Command | Does |
 |---|---|
-| `./remote start` | Run the server (port 8765) |
-| `./remote pair` | Show a new pairing code |
-| `./remote unpair` | Sign every phone out |
+| `./run start` | Run the server (port 8765) |
+| `./run pair` | Show a new pairing code |
+| `./run unpair` | Sign every phone out |
 
 Add `--port 9000` to both `start` and `pair` to use another port.
 
@@ -157,9 +157,9 @@ test -w /dev/uinput && echo "ready" || echo "needs setup"
 If it needs setup:
 
 ```sh
-echo uinput | sudo tee /etc/modules-load.d/phone-remote.conf
+echo uinput | sudo tee /etc/modules-load.d/lazyrmt.conf
 echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' |
-  sudo tee /etc/udev/rules.d/70-phone-remote.rules
+  sudo tee /etc/udev/rules.d/70-lazyrmt.rules
 sudo modprobe uinput
 sudo udevadm control --reload
 sudo udevadm trigger --sysname-match=uinput
@@ -187,14 +187,14 @@ From the project folder:
 
 ```sh
 mkdir -p ~/.config/systemd/user
-sed "s|%h/Documents/phone-remote|$PWD|" phone-remote.service \
-  > ~/.config/systemd/user/phone-remote.service
+sed "s|/usr/bin/lazyrmt|\"$PWD/run\"|" packaging/lazyrmt.service \
+  > ~/.config/systemd/user/lazyrmt.service
 systemctl --user daemon-reload
-systemctl --user enable --now phone-remote
+systemctl --user enable --now lazyrmt
 ```
 
-Stop any `./remote start` running in a terminal first, as both use the same
-port. Logs: `journalctl --user -u phone-remote -f`. If you move the folder,
+Stop any `./run start` running in a terminal first, as both use the same
+port. Logs: `journalctl --user -u lazyrmt -f`. If you move the folder,
 repeat these commands.
 
 ### Update
@@ -202,19 +202,19 @@ repeat these commands.
 ```sh
 git pull
 .venv/bin/pip install -r requirements.txt
-systemctl --user restart phone-remote   # if it starts automatically
+systemctl --user restart lazyrmt   # if it starts automatically
 ```
 
-If you run `./remote start` yourself, stop it with Ctrl+C and start it again.
+If you run `./run start` yourself, stop it with Ctrl+C and start it again.
 Then close and reopen the app on the phone.
 
 ### Uninstall
 
 ```sh
-systemctl --user disable --now phone-remote
-rm -f ~/.config/systemd/user/phone-remote.service
-rm -rf ~/.config/phone-remote
-sudo rm -f /etc/udev/rules.d/70-phone-remote.rules /etc/modules-load.d/phone-remote.conf
+systemctl --user disable --now lazyrmt
+rm -f ~/.config/systemd/user/lazyrmt.service
+rm -rf ~/.config/lazyrmt
+sudo rm -f /etc/udev/rules.d/70-lazyrmt.rules /etc/modules-load.d/lazyrmt.conf
 ```
 
 Close any firewall port you opened, then delete the project folder.
@@ -224,7 +224,7 @@ Close any firewall port you opened, then delete the project folder.
 Anyone who controls this app controls the computer.
 
 - A phone must be paired with a code shown on the computer. Only a hash of each
-  phone's token is stored, in `~/.config/phone-remote`.
+  phone's token is stored, in `~/.config/lazyrmt`.
 - Requests from other websites and foreign host names are refused.
 - There is a fixed list of actions and no way to run a command. A paired phone
   can still type into a terminal, so treat it like the keyboard.
@@ -247,7 +247,7 @@ Anyone who controls this app controls the computer.
 
 ## Troubleshooting
 
-**`./remote start` stops with `UInputError`.** The server may not use
+**`./run start` stops with `UInputError`.** The server may not use
 `/dev/uinput` yet. Do [step 3](#3-allow-the-virtual-keyboard-and-mouse).
 
 **`No module named 'evdev'` or `'gi'`.** The environment was made without system
@@ -289,11 +289,11 @@ Tests use fake devices, so they never move your pointer or change settings.
 
 | Path | Contents |
 |---|---|
-| `server/` | Web server, pairing, lock guard, input, audio, media, apps, desktop |
-| `web/` | The phone app: plain HTML, CSS and ES modules, no build step |
+| `lazyrmt/` | Web server, pairing, lock guard, input, audio, media, apps, desktop |
+| `lazyrmt/web/` | The phone app: plain HTML, CSS and ES modules, no build step |
 | `tests/` | Python and JavaScript tests |
 
 ## License
 
 [MIT](LICENSE). The icons come from [Lucide](https://lucide.dev) and keep their
-own ISC license ([web/LICENSE-icons.txt](web/LICENSE-icons.txt)).
+own ISC license ([lazyrmt/web/LICENSE-icons.txt](lazyrmt/web/LICENSE-icons.txt)).

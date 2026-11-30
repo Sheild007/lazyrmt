@@ -1,6 +1,6 @@
 from evdev import ecodes as e
 
-from server.switcher import AppSwitcher
+from lazyrmt.switcher import AppSwitcher
 from tests.fakes import FakeDesktop, fake_input
 
 

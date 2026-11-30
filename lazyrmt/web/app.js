@@ -156,7 +156,7 @@ async function pair(event) {
       body: JSON.stringify({ code, name }),
     });
     if (response.status === 403) {
-      $("pair-error").textContent = "Wrong or expired code. Run ./remote pair again if needed.";
+      $("pair-error").textContent = "Wrong or expired code. Run lazyrmt pair again if needed.";
       return;
     }
     if (!response.ok) throw new Error(response.statusText);

@@ -2,9 +2,9 @@
 
 import pytest
 
-from server.assets import Assets
-from server.events import NoChanges
-from server.remote import Remote
+from lazyrmt.assets import Assets
+from lazyrmt.events import NoChanges
+from lazyrmt.remote import Remote
 from tests.fakes import (
     FakeApps,
     FakeAudio,

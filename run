@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs lazyrmt from a source checkout, always with the project's venv: another
+# python3 earlier in PATH (Anaconda, say) would not have evdev or PyGObject.
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+exec .venv/bin/python -m lazyrmt "$@"

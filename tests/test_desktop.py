@@ -1,7 +1,7 @@
 import pytest
 
-from server import bus
-from server.desktop import MIN_BRIGHTNESS, Desktop, parse_accelerator
+from lazyrmt import bus
+from lazyrmt.desktop import MIN_BRIGHTNESS, Desktop, parse_accelerator
 
 
 @pytest.mark.parametrize(

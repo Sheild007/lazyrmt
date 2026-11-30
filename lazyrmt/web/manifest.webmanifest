@@ -1,6 +1,6 @@
 {
-  "name": "Phone Remote",
-  "short_name": "Remote",
+  "name": "lazyrmt",
+  "short_name": "lazyrmt",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

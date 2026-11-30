@@ -9,6 +9,7 @@ import sys
 
 from aiohttp import web
 
+from . import __version__
 from .apps import Apps
 from .assets import Assets
 from .audio import Audio
@@ -77,7 +78,8 @@ def pair(port):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="remote", description=__doc__)
+    parser = argparse.ArgumentParser(prog="lazyrmt", description=__doc__)
+    parser.add_argument("--version", action="version", version=f"lazyrmt {__version__}")
     parser.add_argument("command", choices=("start", "pair", "unpair"))
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     arguments = parser.parse_args(argv)

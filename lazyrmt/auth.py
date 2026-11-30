@@ -1,6 +1,6 @@
 """Pairing codes and per-device tokens.
 
-State lives in files because `./remote pair` runs as a separate process from
+State lives in files because `lazyrmt pair` runs as a separate process from
 the server that receives the code.
 """
 
@@ -20,7 +20,7 @@ MAX_ATTEMPTS = 5
 
 def default_directory():
     base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(base) / "phone-remote"
+    return Path(base) / "lazyrmt"
 
 
 class Auth:

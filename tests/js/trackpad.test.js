@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
-import { batched, DRAG_WINDOW_MS, Gestures, TAP_MS } from "../../web/trackpad.js";
+import { batched, DRAG_WINDOW_MS, Gestures, TAP_MS } from "../../lazyrmt/web/trackpad.js";
 
 const DOWN = { t: "button", button: "left", down: true };
 const UP = { t: "button", button: "left", down: false };

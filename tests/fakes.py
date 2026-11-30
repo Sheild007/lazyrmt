@@ -2,7 +2,7 @@
 
 import contextlib
 
-from server.input import VirtualInput
+from lazyrmt.input import VirtualInput
 
 
 class FakeDevice:

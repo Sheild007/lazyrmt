@@ -27,7 +27,7 @@ MPRIS = "org.mpris.MediaPlayer2"
 MPRIS_PATH = "/org/mpris/MediaPlayer2"
 START_TIMEOUT = 5
 
-log = logging.getLogger("phone-remote")
+log = logging.getLogger("lazyrmt")
 
 
 def is_audio_change(line):

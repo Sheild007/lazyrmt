@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { matching } from "../../web/apps.js";
+import { matching } from "../../lazyrmt/web/apps.js";
 
 test("filtering ignores case and puts names that start with the text first", () => {
   const apps = ["Gnome Files", "Files", "Firefox", "Terminal"].map((name) => ({ name }));

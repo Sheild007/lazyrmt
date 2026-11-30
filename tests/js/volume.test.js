@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
-import { throttled } from "../../web/volume.js";
+import { throttled } from "../../lazyrmt/web/volume.js";
 
 test("sends at once, then at a steady rate, ending with the final value", () => {
   mock.timers.enable({ apis: ["setTimeout"] });

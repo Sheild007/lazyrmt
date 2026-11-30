@@ -1,13 +1,12 @@
-# Install: see "Start automatically" in README.md.
 [Unit]
-Description=Phone Remote
+Description=lazyrmt phone remote
+Documentation=https://github.com/Sheild007/lazyrmt
 # Needs the desktop's display and session bus, and should stop at logout.
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-# Quoted so the path may contain spaces; the README command fills in yours.
-ExecStart="%h/Documents/phone-remote/remote" start
+ExecStart=/usr/bin/lazyrmt start
 Restart=on-failure
 RestartSec=3
 

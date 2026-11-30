@@ -5,10 +5,10 @@ from aiohttp import WSMsgType, WSServerHandshakeError
 from aiohttp.test_utils import TestClient, TestServer
 from evdev import ecodes as e
 
-from server.assets import Assets
-from server.auth import Auth
-from server.main import UNAUTHORIZED, create_app, host_allowed
-from server.remote import Remote
+from lazyrmt.assets import Assets
+from lazyrmt.auth import Auth
+from lazyrmt.main import UNAUTHORIZED, create_app, host_allowed
+from lazyrmt.remote import Remote
 from tests.fakes import (
     FakeApps,
     FakeAudio,

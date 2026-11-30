@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { edit, SENTINEL as S, TypingSession } from "../../web/keyboard.js";
+import { edit, SENTINEL as S, TypingSession } from "../../lazyrmt/web/keyboard.js";
 
 let sent;
 let session;

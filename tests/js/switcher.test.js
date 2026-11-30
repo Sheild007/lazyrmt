@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { CANCEL_PIXELS, Slide, STEP_PIXELS } from "../../web/switcher.js";
+import { CANCEL_PIXELS, Slide, STEP_PIXELS } from "../../lazyrmt/web/switcher.js";
 
 let sent;
 let slide;

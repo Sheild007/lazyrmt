@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { setIcon } from "../../web/icon.js";
+import { setIcon } from "../../lazyrmt/web/icon.js";
 
 test("the icon is touched only when it changes", () => {
   let href = "static/icons.svg#play";

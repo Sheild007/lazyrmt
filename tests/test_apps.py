@@ -1,7 +1,7 @@
 import pytest
 
-from server.apps import Apps
-from server.assets import Assets
+from lazyrmt.apps import Apps
+from lazyrmt.assets import Assets
 
 
 def make(spawned):

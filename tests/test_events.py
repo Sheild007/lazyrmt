@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from server.events import Changes, follow_audio, is_audio_change
+from lazyrmt.events import Changes, follow_audio, is_audio_change
 
 ROOT = Path(__file__).parent.parent
 PRIVATE_BUS = "/usr/bin/dbus-run-session"
@@ -124,8 +124,8 @@ def test_real_signals_on_a_private_bus():
     code = """
 import time
 from gi.repository import Gio, GLib
-from server import bus
-from server.events import BusSignals
+from lazyrmt import bus
+from lazyrmt.events import BusSignals
 
 def own(name):
     bus.call(bus.SESSION, "org.freedesktop.DBus", "/org/freedesktop/DBus",

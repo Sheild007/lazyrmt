@@ -12,7 +12,7 @@ from aiohttp import WSMsgType, web
 
 from .assets import image_type
 
-WEB = Path(__file__).resolve().parent.parent / "web"
+WEB = Path(__file__).resolve().parent / "web"
 
 AUTH_TIMEOUT = 5
 # aiohttp drops the connection if a ping goes unanswered for half this long, so
@@ -39,7 +39,7 @@ REMOTE = web.AppKey("remote", object)
 AUTH = web.AppKey("auth", object)
 HOSTNAMES = web.AppKey("hostnames", frozenset)
 
-log = logging.getLogger("phone-remote")
+log = logging.getLogger("lazyrmt")
 
 
 def host_allowed(header, hostnames):

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
-import { Connection, UNAUTHORIZED } from "../../web/connection.js";
+import { Connection, UNAUTHORIZED } from "../../lazyrmt/web/connection.js";
 
 let sockets;
 

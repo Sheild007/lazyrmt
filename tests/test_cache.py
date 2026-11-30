@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from server.cache import Cached, advance
+from lazyrmt.cache import Cached, advance
 
 
 class Clock:

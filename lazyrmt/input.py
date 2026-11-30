@@ -119,7 +119,7 @@ class VirtualInput:
         # Two devices because libinput classifies a device as one kind of
         # hardware; a keyboard and a mouse each get the expected handling.
         codes = {code for code, _ in CHARS.values()} | set(KEYS.values())
-        keyboard = UInput({e.EV_KEY: sorted(codes)}, name="Phone Remote Keyboard")
+        keyboard = UInput({e.EV_KEY: sorted(codes)}, name="lazyrmt Keyboard")
         mouse = UInput(
             {
                 e.EV_KEY: sorted(BUTTONS.values()),
@@ -132,7 +132,7 @@ class VirtualInput:
                     e.REL_HWHEEL_HI_RES,
                 ],
             },
-            name="Phone Remote Mouse",
+            name="lazyrmt Mouse",
         )
         return cls(keyboard, mouse)
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { choosePlayer, formatTime } from "../../web/media.js";
+import { choosePlayer, formatTime } from "../../lazyrmt/web/media.js";
 
 test("times are shown like a music player", () => {
   assert.deepEqual([0, 9.9, 75, 3661, -4].map(formatTime), ["0:00", "0:09", "1:15", "1:01:01", "0:00"]);

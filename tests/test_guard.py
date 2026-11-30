@@ -4,8 +4,8 @@ import threading
 
 import pytest
 
-from server import bus, guard
-from server.guard import BACKSTOP_INTERVAL, STALE_AFTER, LockGuard, SessionReader
+from lazyrmt import bus, guard
+from lazyrmt.guard import BACKSTOP_INTERVAL, STALE_AFTER, LockGuard, SessionReader
 
 
 class Clock:

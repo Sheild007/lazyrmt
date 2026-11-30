@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from evdev import ecodes as e
 
-from server.input import KEYS
+from lazyrmt.input import KEYS
 from tests.fakes import fake_input
 
 
@@ -87,7 +87,7 @@ def test_release_all_lets_go_of_held_keys_and_buttons():
 
 
 def test_every_key_button_in_the_web_app_names_a_real_key():
-    page = (Path(__file__).parent.parent / "web" / "index.html").read_text()
+    page = (Path(__file__).parent.parent / "lazyrmt" / "web" / "index.html").read_text()
     names = set(re.findall(r'data-(?:key|mod)="([^"]+)"', page))
     assert {"left", "space", "right", "f"} <= names
     assert names <= set(KEYS)

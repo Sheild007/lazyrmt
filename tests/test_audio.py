@@ -1,7 +1,7 @@
 import pytest
 
-from server import audio
-from server.audio import Audio, parse_volume
+from lazyrmt import audio
+from lazyrmt.audio import Audio, parse_volume
 
 
 @pytest.mark.parametrize(

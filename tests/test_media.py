@@ -2,9 +2,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from server import bus, media
-from server.assets import Assets, image_type
-from server.media import Media, host_file
+from lazyrmt import bus, media
+from lazyrmt.assets import Assets, image_type
+from lazyrmt.media import Media, host_file
 
 SPOTIFY = media.PREFIX + "spotify"
 CHROME = media.PREFIX + "chromium.instance2"

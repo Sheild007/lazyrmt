@@ -2,7 +2,7 @@ import stat
 
 import pytest
 
-from server.auth import CODE_TTL, MAX_ATTEMPTS, Auth
+from lazyrmt.auth import CODE_TTL, MAX_ATTEMPTS, Auth
 
 
 class Clock:
