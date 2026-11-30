@@ -1,0 +1,38 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  draft:
+    name: draft release
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' lazyrmt/__init__.py)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || {
+            echo "tag $GITHUB_REF_NAME does not match version $version" >&2
+            exit 1
+          }
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      # A draft: a person tries it and presses Publish.
+      - run: >-
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag
+          --title "lazyrmt ${GITHUB_REF_NAME#v}" --notes-file packaging/release-notes.md
+          dist/lazyrmt.noarch.rpm dist/lazyrmt_all.deb dist/SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call: # the release workflow runs these same checks
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: web app tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --test tests/js/*.test.js
+
+  build:
+    name: build packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./packaging/build.sh
+      # Tested and released from this one build.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: |
+            dist/lazyrmt.noarch.rpm
+            dist/lazyrmt_all.deb
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  install:
+    name: install on ${{ matrix.image }}
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - registry.fedoraproject.org/fedora:44
+          - registry.fedoraproject.org/fedora:45
+          - docker.io/library/ubuntu:24.04
+          - docker.io/library/ubuntu:26.04
+          - docker.io/library/debian:13
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      # Installs the package, runs the server tests against exactly the
+      # libraries it pulled in, and removes it again.
+      - run: docker run --rm -v "$PWD":/src:ro ${{ matrix.image }} sh /src/packaging/test-install.sh
