@@ -273,6 +273,8 @@ input[type="range"]::-webkit-slider-thumb {
 button:disabled { opacity: 0.3; pointer-events: none; }
 
 #mic[aria-pressed="true"] { background: var(--red); }
+.media > * { flex: none; }
+.media > .art { flex: 1; }
 
 .segmented { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--fill); }
 .segmented button {
@@ -551,7 +553,8 @@ button.plain { background: none; color: var(--tint); font-weight: 600; }
 
   .media { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-content: start; column-gap: 16px; row-gap: 4px; }
   .media > * { grid-column: 2; }
-  .media .art { grid-column: 1; grid-row: 1 / span 6; }
+  /* The cover stays in view while the controls beside it scroll. */
+  .media > .art { grid-column: 1; grid-row: 1 / span 7; position: sticky; top: 0; align-self: start; height: 62dvh; }
   .transport button { height: 48px; }
 
   .tiles { grid-template-columns: repeat(4, 1fr); }
@@ -573,6 +576,10 @@ button.plain { background: none; color: var(--tint); font-weight: 600; }
   .tiles button { gap: 0; }
   .dpad { gap: 6px; }
   .dpad button { height: var(--target); }
+
+  .media { gap: 8px; }
+  .video-keys h3 { display: none; }
+  .video-keys .quick button { height: 52px; gap: 0; }
 }
 
 @media (prefers-contrast: more) {

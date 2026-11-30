@@ -75,6 +75,17 @@
         </div>
         <div data-volume></div>
         <button id="mic" aria-pressed="false"><svg aria-hidden="true"><use href="static/icons.svg#mic"/></svg><span>Microphone on</span></button>
+        <!-- Key presses rather than media controls: they reach whichever video is
+             in front, including sites that never announce a player to Linux. -->
+        <div class="video-keys" data-unlocked>
+          <h3>Video in front</h3>
+          <div class="row quick">
+            <button data-key="left"><svg aria-hidden="true"><use href="static/icons.svg#rotate-ccw"/></svg><span>Back</span></button>
+            <button data-key="space"><svg aria-hidden="true"><use href="static/icons.svg#play"/></svg><span>Play/pause</span></button>
+            <button data-key="right"><svg aria-hidden="true"><use href="static/icons.svg#rotate-cw"/></svg><span>Forward</span></button>
+            <button data-key="f"><svg aria-hidden="true"><use href="static/icons.svg#maximize-2"/></svg><span>Full screen</span></button>
+          </div>
+        </div>
       </section>
       <section id="tab-apps" class="panel apps" role="tabpanel" data-unlocked hidden>
         <div class="segmented" data-switcher>
