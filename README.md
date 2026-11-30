@@ -5,30 +5,29 @@ keyboard, volume, media, apps, windows and power.
 
 ![Remote, media, windows and laptop screens](docs/screens.png)
 
+[Install](#install) · [Use](#use) · [How it works](docs/ARCHITECTURE.md)
+
 ## Why
 
 Pausing a video, turning the volume down or opening an app should not need the
 mouse and keyboard. Nothing is installed on the phone, there is no account or
 cloud service, and the app can sit on the home screen like a native one.
 
+This is an **early release**. Read [Security](#security) before using it.
+
 ## Will it work on my computer?
 
-**Linux with the GNOME desktop only.** It needs:
-
-- systemd
-- GNOME, preferably a Wayland session (the default)
-- PipeWire with WirePlumber, for volume
-- your distribution's Python 3 (tested with 3.12 to 3.14)
-- the US keyboard layout, for typing
+**Linux with the GNOME desktop only**, using systemd and PipeWire (the defaults
+on current Fedora, Ubuntu and Debian), and the US keyboard layout for typing.
 
 | Computer | Status |
 |---|---|
 | Fedora 42, GNOME 48 (Wayland) | Developed and used here, with an iPhone |
-| Fedora 43, Ubuntu 24.04 and 26.04, Debian 13, Arch Linux, with GNOME | Install steps and tests pass in clean containers; desktop control not tried |
+| Fedora 44 and 45, Ubuntu 24.04 and 26.04, Debian 13, with GNOME | The package installs and tests pass in clean containers; desktop control not tried |
+| Arch Linux and other GNOME systems with systemd | No package; run [from source](#from-source) |
 | GNOME on X11 | Not tried. Pasting emoji and non-Latin text will not work |
 | KDE Plasma, Xfce, Cinnamon and other desktops | Not supported: only volume and media work, because the remote cannot confirm the screen is unlocked and so blocks everything else |
-| Linux without systemd | Not supported |
-| FreeBSD, OpenBSD and other Unix systems | Not supported: they lack systemd |
+| Linux without systemd, FreeBSD and other Unix systems | Not supported |
 | macOS, Windows, WSL | Not supported |
 
 **Phone:** made for Safari on iOS 16.4 or newer and current Chrome on Android.
@@ -42,8 +41,8 @@ First time here? [Install](#install) it, then come back.
 ### 1. Start it on the computer
 
 ```sh
-./run start    # leave running, or set it to start automatically
-./run pair     # in a second terminal: shows the address and a six digit code
+systemctl --user enable --now lazyrmt   # once: start now and at every login
+lazyrmt pair                            # shows the address and a six digit code
 ```
 
 ### 2. Open it on the phone
@@ -69,7 +68,7 @@ Android may not open `.local` names.
 | Screen | Controls |
 |---|---|
 | Remote | Trackpad, Super, search (GNOME or web), typing, Escape, volume |
-| Media | Cover art, seek, play, previous and next, player switch, volume, microphone mute, and keys for the video in front (for sites such as Netflix) |
+| Media | Cover art, seek, play, previous and next, player switch, volume, microphone mute, and keys for the video in front |
 | Apps | Open any app. Under *Windows*: app switcher, close, tile and maximize, change workspace, and a second trackpad |
 | Laptop | Brightness, lock, sleep, restart, shut down, pointer speed, scroll direction |
 
@@ -91,6 +90,10 @@ The app switcher (Apps, then *Windows*) works like Alt+Tab:
 | Lift | Open the selected app (a quick tap goes to the previous app) |
 | Slide up or down, then lift | Cancel |
 
+**Netflix and other sites not listed as a player:** a browser tells Linux about
+one player at a time. Click the video once with the trackpad, then use the
+*Video in front* buttons on the Media screen.
+
 In the typing panel, tap Ctrl, Alt, Shift or Super and then a letter to send a
 shortcut.
 
@@ -100,124 +103,133 @@ shortcut.
 
 | Command | Does |
 |---|---|
-| `./run start` | Run the server (port 8765) |
-| `./run pair` | Show a new pairing code |
-| `./run unpair` | Sign every phone out |
+| `lazyrmt pair` | Show a new pairing code |
+| `lazyrmt unpair` | Sign every phone out |
+| `lazyrmt start` | Run the server in a terminal (the service does this for you) |
+| `lazyrmt --version` | Show the version |
 
-Add `--port 9000` to both `start` and `pair` to use another port.
+To use another port than 8765, run `systemctl --user edit lazyrmt`, add the
+lines below, restart it, and pass the same `--port` to `pair`:
+
+```ini
+[Service]
+ExecStart=
+ExecStart=/usr/bin/lazyrmt start --port 9000
+```
 
 ## Install
 
-### 1. Install the system packages
-
-Fedora:
+### Fedora
 
 ```sh
-sudo dnf install git python3 python3-evdev python3-gobject gtk3 gtk4 \
-  wireplumber pulseaudio-utils wl-clipboard xdg-utils qrencode
+sudo dnf install https://github.com/Sheild007/lazyrmt/releases/latest/download/lazyrmt.noarch.rpm
 ```
 
-Ubuntu and Debian:
+### Ubuntu and Debian
 
 ```sh
-sudo apt install git python3 python3-venv python3-evdev python3-gi gir1.2-gtk-4.0 \
-  libgtk-3-bin wireplumber pulseaudio-utils wl-clipboard xdg-utils qrencode
+curl -LO https://github.com/Sheild007/lazyrmt/releases/latest/download/lazyrmt_all.deb
+sudo apt install ./lazyrmt_all.deb
 ```
 
-Arch Linux:
+Then [start it and pair your phone](#use).
+
+The packages are **not signed** yet, so `dnf` warns that it skipped the check.
+Each release lists checksums in `SHA256SUMS`; compare with
+`sha256sum <downloaded file>` if you download first.
+
+The package sets up access to the virtual keyboard and mouse. It does not start
+the service or open your firewall, because both expose control of the computer.
+
+### Firewall
+
+Fedora Workstation already allows the port. If your firewall blocks the phone,
+open it only on a network you trust:
 
 ```sh
-sudo pacman -S --needed git python python-evdev python-gobject gtk3 gtk4 \
-  wireplumber libpulse wl-clipboard xdg-utils qrencode
+sudo ufw allow lazyrmt          # ufw (Ubuntu, Debian)
+sudo firewall-cmd --reload && sudo firewall-cmd --permanent --add-service=lazyrmt && sudo firewall-cmd --reload  # firewalld
 ```
-
-`qrencode` is optional; it draws the QR code.
-
-### 2. Set up the project
-
-Clone or download this repository, open a terminal in its folder and run:
-
-```sh
-/usr/bin/python3 -m venv --system-site-packages .venv
-.venv/bin/pip install -r requirements.txt
-```
-
-Use `/usr/bin/python3` exactly. Another Python in your `PATH`, such as one from
-Anaconda or pyenv, cannot see the system's `evdev` and GTK packages.
-
-### 3. Allow the virtual keyboard and mouse
-
-The server creates them through `/dev/uinput`. Check whether you already have
-access:
-
-```sh
-test -w /dev/uinput && echo "ready" || echo "needs setup"
-```
-
-If it needs setup:
-
-```sh
-echo uinput | sudo tee /etc/modules-load.d/lazyrmt.conf
-echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' |
-  sudo tee /etc/udev/rules.d/70-lazyrmt.rules
-sudo modprobe uinput
-sudo udevadm control --reload
-sudo udevadm trigger --sysname-match=uinput
-```
-
-Run the check again; reboot if it still says "needs setup". The rule gives the
-user sitting at the computer, and every program that user runs, permission to
-create input devices. Keep the file name: it must sort before
-`73-seat-late.rules`.
-
-### 4. Open the firewall, if you have one
-
-Fedora Workstation already allows the port. Otherwise, on a network you trust:
-
-```sh
-sudo ufw allow 8765/tcp                                          # ufw
-sudo firewall-cmd --permanent --add-port=8765/tcp && sudo firewall-cmd --reload  # firewalld
-```
-
-Now [start and pair](#use).
-
-### 5. Start automatically (optional)
-
-From the project folder:
-
-```sh
-mkdir -p ~/.config/systemd/user
-sed "s|/usr/bin/lazyrmt|\"$PWD/run\"|" packaging/lazyrmt.service \
-  > ~/.config/systemd/user/lazyrmt.service
-systemctl --user daemon-reload
-systemctl --user enable --now lazyrmt
-```
-
-Stop any `./run start` running in a terminal first, as both use the same
-port. Logs: `journalctl --user -u lazyrmt -f`. If you move the folder,
-repeat these commands.
 
 ### Update
 
+Run the install command again (download the new file first on Ubuntu and
+Debian), then:
+
 ```sh
-git pull
-.venv/bin/pip install -r requirements.txt
-systemctl --user restart lazyrmt   # if it starts automatically
+systemctl --user restart lazyrmt
 ```
 
-If you run `./run start` yourself, stop it with Ctrl+C and start it again.
-Then close and reopen the app on the phone.
+Close and reopen the app on the phone. Packages do not update by themselves yet.
 
 ### Uninstall
 
 ```sh
 systemctl --user disable --now lazyrmt
-rm -f ~/.config/systemd/user/lazyrmt.service
-rm -rf ~/.config/lazyrmt
-sudo rm -f /etc/udev/rules.d/70-lazyrmt.rules /etc/modules-load.d/lazyrmt.conf
+sudo dnf remove lazyrmt     # or: sudo apt remove lazyrmt
+rm -rf ~/.config/lazyrmt    # paired phones
 ```
 
-Close any firewall port you opened, then delete the project folder.
+Close any firewall port you opened.
+
+### From source
+
+For other distributions, or to change the code.
+
+1. Install the dependencies:
+
+   ```sh
+   # Fedora
+   sudo dnf install git python3 python3-aiohttp python3-evdev python3-gobject gtk3 gtk4 \
+     wireplumber pulseaudio-utils wl-clipboard xdg-utils qrencode
+   # Ubuntu and Debian
+   sudo apt install git python3 python3-venv python3-aiohttp python3-evdev python3-gi \
+     gir1.2-gtk-4.0 libgtk-3-bin wireplumber pulseaudio-utils wl-clipboard xdg-utils qrencode
+   # Arch Linux
+   sudo pacman -S --needed git python python-aiohttp python-evdev python-gobject gtk3 gtk4 \
+     wireplumber libpulse wl-clipboard xdg-utils qrencode
+   ```
+
+2. Clone the project and set it up:
+
+   ```sh
+   git clone https://github.com/Sheild007/lazyrmt.git
+   cd lazyrmt
+   /usr/bin/python3 -m venv --system-site-packages .venv
+   .venv/bin/pip install -r requirements.txt
+   ```
+
+   Use `/usr/bin/python3` exactly. Another Python in your `PATH`, such as one
+   from Anaconda or pyenv, cannot see the system's libraries.
+
+3. Allow the virtual keyboard and mouse, unless
+   `test -w /dev/uinput && echo ready` already prints `ready`:
+
+   ```sh
+   sudo install -m 644 packaging/70-lazyrmt.rules /etc/udev/rules.d/
+   sudo install -m 644 packaging/modules-load.conf /etc/modules-load.d/lazyrmt.conf
+   sudo modprobe uinput
+   sudo udevadm control --reload
+   sudo udevadm trigger --sysname-match=uinput
+   ```
+
+   Reboot if it is still not ready. The rule lets the user at the computer, and
+   every program that user runs, create input devices.
+
+4. Run `./run start`, and `./run pair` in a second terminal. Open the firewall
+   port with `sudo ufw allow 8765/tcp` or
+   `sudo firewall-cmd --permanent --add-port=8765/tcp && sudo firewall-cmd --reload`
+   if needed.
+
+5. Optional, to start at login:
+
+   ```sh
+   mkdir -p ~/.config/systemd/user
+   sed "s|/usr/bin/lazyrmt|\"$PWD/run\"|" packaging/lazyrmt.service \
+     > ~/.config/systemd/user/lazyrmt.service
+   systemctl --user daemon-reload
+   systemctl --user enable --now lazyrmt
+   ```
 
 ## Security
 
@@ -247,20 +259,23 @@ Anyone who controls this app controls the computer.
 
 ## Troubleshooting
 
-**`./run start` stops with `UInputError`.** The server may not use
-`/dev/uinput` yet. Do [step 3](#3-allow-the-virtual-keyboard-and-mouse).
+Logs: `journalctl --user -u lazyrmt -f`.
 
-**`No module named 'evdev'` or `'gi'`.** The environment was made without system
-packages or with another Python. Delete `.venv` and repeat
-[step 2](#2-set-up-the-project).
+**The service stops with `UInputError`.** It may not use `/dev/uinput` yet. Log
+out and in, or reboot.
+
+**`No module named 'evdev'` or `'gi'` (from source).** The environment was made
+without system packages or with another Python. Delete `.venv` and set it up
+again.
 
 **The phone cannot open the page.** Check that both are on the same network,
-the server is running, the firewall allows the port, and no VPN is active on the
-phone. Guest networks and "AP isolation" stop devices reaching each other.
+the service is running (`systemctl --user status lazyrmt`), the firewall allows
+the port, and no VPN is active on the phone. Guest networks and "AP isolation"
+stop devices reaching each other.
 
-**It always says the computer is locked.** The server could not confirm an
+**It always says the computer is locked.** The service could not confirm an
 unlocked GNOME session. This is expected on other desktops, when nobody is
-logged in to the desktop, or when the server runs as a different user.
+logged in to the desktop, or when it runs as a different user.
 
 **The home screen icon stopped connecting.** The computer's IP address probably
 changed, and the icon and its pairing belong to one address. Reserve a fixed
@@ -280,17 +295,24 @@ shortcuts. Set one in Settings, Keyboard.
 
 ## Development
 
+How the parts fit together, the message list and the design decisions are in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ```sh
 .venv/bin/python -m pytest   # server
 npm test                     # web app; needs Node 22 or newer, no packages
+./packaging/build.sh         # builds the .rpm and .deb into dist/
 ```
 
 Tests use fake devices, so they never move your pointer or change settings.
+Pushing a tag such as `v0.1.0` makes GitHub build the packages and prepare a
+draft release; the tag must match `__version__` in `lazyrmt/__init__.py`.
 
 | Path | Contents |
 |---|---|
 | `lazyrmt/` | Web server, pairing, lock guard, input, audio, media, apps, desktop |
 | `lazyrmt/web/` | The phone app: plain HTML, CSS and ES modules, no build step |
+| `packaging/` | Package description, service, device rule, firewall profiles |
 | `tests/` | Python and JavaScript tests |
 
 ## License
