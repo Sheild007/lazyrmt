@@ -70,7 +70,7 @@ Android may not open `.local` names.
 |---|---|
 | Remote | Trackpad, Super, search (GNOME or web), typing, Escape, volume |
 | Media | Cover art, seek, play, previous and next, player switch, volume, microphone mute |
-| Apps | Open any app; switch, close, tile and maximize windows; change workspace |
+| Apps | Open any app. Under *Windows*: app switcher, close, tile and maximize, change workspace, and a second trackpad |
 | Laptop | Brightness, lock, sleep, restart, shut down, pointer speed, scroll direction |
 
 | Trackpad gesture | Result |
@@ -81,6 +81,15 @@ Android may not open `.local` names.
 | Tap with two fingers | Right-click |
 | Drag two fingers | Scroll |
 | Tap, then touch again and drag | Drag or select |
+
+The app switcher (Apps, then *Windows*) works like Alt+Tab:
+
+| On the switcher bar | Result |
+|---|---|
+| Touch and hold | The switcher appears on the computer |
+| Slide left or right | Move through the apps |
+| Lift | Open the selected app (a quick tap goes to the previous app) |
+| Slide up or down, then lift | Cancel |
 
 In the typing panel, tap Ctrl, Alt, Shift or Super and then a letter to send a
 shortcut.
@@ -195,6 +204,9 @@ git pull
 .venv/bin/pip install -r requirements.txt
 systemctl --user restart phone-remote   # if it starts automatically
 ```
+
+If you run `./remote start` yourself, stop it with Ctrl+C and start it again.
+Then close and reopen the app on the phone.
 
 ### Uninstall
 
