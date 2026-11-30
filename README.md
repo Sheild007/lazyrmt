@@ -281,5 +281,7 @@ Tests use fake devices, so they never move your pointer or change settings.
 | `web/` | The phone app: plain HTML, CSS and ES modules, no build step |
 | `tests/` | Python and JavaScript tests |
 
-Icons come from [Lucide](https://lucide.dev) under the ISC licence
-(`web/LICENSE-icons.txt`).
+## License
+
+[MIT](LICENSE). The icons come from [Lucide](https://lucide.dev) and keep their
+own ISC license ([web/LICENSE-icons.txt](web/LICENSE-icons.txt)).
