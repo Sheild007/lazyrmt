@@ -138,11 +138,21 @@ async def websocket(request):
 
 async def _serve(ws, remote, auth, token):
     queue, changed = asyncio.Queue(), asyncio.Event()
+    closing = []
+
+    def disconnect_unpaired():
+        # In a task of its own: closing ends the receive loop below, which
+        # cancels the other tasks, and older aiohttp (3.9) would then never
+        # send the close code that tells the phone to pair again.
+        if not closing:
+            closing.append(
+                asyncio.create_task(ws.close(code=UNAUTHORIZED, message=b"not paired"))
+            )
 
     async def push_state():
         while not ws.closed:
             if not auth.check(token):  # unpaired while connected
-                await ws.close(code=UNAUTHORIZED, message=b"not paired")
+                disconnect_unpaired()
                 return
             changed.clear()
             await ws.send_json({"t": "state", **await remote.state()})
@@ -155,7 +165,7 @@ async def _serve(ws, remote, auth, token):
         while True:
             message = await queue.get()
             if not auth.check(token):
-                await ws.close(code=UNAUTHORIZED, message=b"not paired")
+                disconnect_unpaired()
                 return
             try:
                 result = await remote.handle(message)
@@ -189,7 +199,7 @@ async def _serve(ws, remote, auth, token):
         # client disconnects, which would skip everything after the next await
         # and leave a mouse button or modifier stuck down.
         remote.release()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await asyncio.gather(*tasks, *closing, return_exceptions=True)
 
 
 def create_app(remote, auth, hostname=None):
