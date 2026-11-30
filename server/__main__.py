@@ -14,7 +14,8 @@ from .assets import Assets
 from .audio import Audio
 from .auth import CODE_TTL, Auth
 from .desktop import Desktop
-from .guard import LockGuard, SessionReader
+from .events import Changes
+from .guard import BACKSTOP_INTERVAL, POLL_INTERVAL, LockGuard, SessionReader
 from .input import VirtualInput
 from .main import create_app
 from .media import Media
@@ -45,11 +46,16 @@ def urls(port):
 def start(port):
     virtual_input = VirtualInput.create()
     session = SessionReader()
-    guard = LockGuard(session.is_locked, on_block=virtual_input.release_all)
+    changes = Changes(lambda: session.session_path)
+    guard = LockGuard(
+        session.is_locked,
+        on_block=virtual_input.release_all,
+        interval=lambda: BACKSTOP_INTERVAL if changes.signals_alive else POLL_INTERVAL,
+    )
     assets = Assets()
     desktop = Desktop(lambda: session.session_path)
     remote = Remote(
-        virtual_input, Audio(), guard, Media(assets), assets, Apps(assets), desktop
+        virtual_input, Audio(), guard, Media(assets), assets, Apps(assets), desktop, changes
     )
     app = create_app(remote, Auth())
     # Flushed so the address shows in the journal as soon as a service starts.

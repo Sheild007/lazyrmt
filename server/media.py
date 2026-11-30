@@ -70,6 +70,7 @@ class Media:
             "art": self._art(data.get("mpris:artUrl", "")),
             "length": length,
             "position": player.get("Position", 0) / MICROSECONDS,
+            "rate": player.get("Rate", 1.0),
             "can_seek": bool(player.get("CanSeek") and length and "mpris:trackid" in data),
             "can_next": bool(player.get("CanGoNext")),
             "can_previous": bool(player.get("CanGoPrevious")),

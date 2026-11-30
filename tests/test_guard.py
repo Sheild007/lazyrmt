@@ -1,10 +1,11 @@
 import asyncio
 import os
+import threading
 
 import pytest
 
 from server import bus, guard
-from server.guard import STALE_AFTER, LockGuard, SessionReader
+from server.guard import BACKSTOP_INTERVAL, STALE_AFTER, LockGuard, SessionReader
 
 
 class Clock:
@@ -78,6 +79,40 @@ async def test_state_is_only_read_while_a_phone_is_connected(monkeypatch):
     await asyncio.sleep(0.05)
     assert seen > 1 and len(reads) <= seen + 1
     task.cancel()
+
+
+async def test_a_block_during_a_read_is_not_undone_by_it():
+    entered, release = threading.Event(), threading.Event()
+
+    def read():
+        entered.set()
+        release.wait(2)
+        return False  # read before the lock happened
+
+    lock_guard = LockGuard(read)
+    reading = asyncio.create_task(lock_guard.refresh())
+    await asyncio.to_thread(entered.wait, 2)
+    lock_guard.block()
+    release.set()
+    await reading
+    assert not lock_guard.input_allowed()
+
+
+async def test_a_nudge_reads_at_once_instead_of_waiting():
+    states = [False]
+    lock_guard = LockGuard(lambda: states[-1], interval=lambda: 30)
+    task = asyncio.create_task(lock_guard.run())
+    async with lock_guard.watching():
+        await asyncio.sleep(0.05)
+        states.append(True)
+        lock_guard.nudge()
+        await asyncio.sleep(0.05)
+        assert not lock_guard.input_allowed()
+    task.cancel()
+
+
+def test_backup_readings_come_often_enough_to_stay_current():
+    assert BACKSTOP_INTERVAL * 2 <= STALE_AFTER
 
 
 def fake_bus(monkeypatch, *, active=True, hint=False, shield=False, kind="wayland"):

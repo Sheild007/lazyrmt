@@ -113,6 +113,9 @@ class FakeGuard:
     def block(self):
         self.allowed = False
 
+    def nudge(self):
+        pass
+
     @contextlib.asynccontextmanager
     async def watching(self):
         yield

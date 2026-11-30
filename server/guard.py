@@ -12,11 +12,14 @@ import time
 
 from . import bus
 
-# How often the state is read. A lock made at the laptop takes at most this
-# long to block the phone; locking from the phone blocks immediately.
+# While change notifications arrive, a lock made at the computer blocks the
+# phone as soon as it is announced, and a reading this often backs that up.
+BACKSTOP_INTERVAL = 1.0
+# Without notifications, reading is the only way to notice a lock.
 POLL_INTERVAL = 0.25
-# A reading older than this counts as unknown, e.g. if polling stalls.
-STALE_AFTER = 1.5
+# A reading older than this counts as unknown, e.g. if reading stalls. It has to
+# be comfortably longer than BACKSTOP_INTERVAL.
+STALE_AFTER = 2.5
 
 LOGIN = "org.freedesktop.login1"
 
@@ -66,7 +69,11 @@ class SessionReader:
 
 
 class LockGuard:
-    def __init__(self, read_locked, on_block=lambda: None, clock=time.monotonic):
+    def __init__(self, read_locked, on_block=lambda: None, clock=time.monotonic,
+                 interval=lambda: POLL_INTERVAL):
+        self._interval = interval
+        self._nudged = asyncio.Event()
+        self._blocks = 0
         self._read_locked = read_locked
         self._on_block = on_block
         self._clock = clock
@@ -77,13 +84,19 @@ class LockGuard:
     def input_allowed(self):
         return not self._locked and self._clock() - self._checked <= STALE_AFTER
 
+    def nudge(self):
+        """Read again now: something about the session changed."""
+        self._nudged.set()
+
     def block(self):
+        self._blocks += 1
         was_allowed = not self._locked
         self._locked = True
         if was_allowed:
             self._on_block()
 
     async def refresh(self):
+        blocks = self._blocks
         try:
             locked = bool(await asyncio.to_thread(self._read_locked))
         except Exception:
@@ -91,7 +104,9 @@ class LockGuard:
         self._checked = self._clock()
         if locked:
             self.block()
-        else:
+        elif blocks == self._blocks:
+            # Otherwise something blocked input while this was being read, and
+            # "unlocked" is already out of date.
             self._locked = False
 
     @contextlib.asynccontextmanager
@@ -109,5 +124,9 @@ class LockGuard:
         # state then goes stale, and stale already means blocked.
         while True:
             if self._watchers:
+                self._nudged.clear()  # first, so a change during the read counts
                 await self.refresh()
-            await asyncio.sleep(POLL_INTERVAL)
+            try:
+                await asyncio.wait_for(self._nudged.wait(), self._interval())
+            except asyncio.TimeoutError:
+                pass

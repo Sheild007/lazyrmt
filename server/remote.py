@@ -1,8 +1,12 @@
 """Turns messages from the phone into actions on the laptop."""
 
 import asyncio
+import contextlib
 import math
+import time
 
+from .cache import Cached, advance
+from .events import NoChanges
 from .switcher import AppSwitcher
 
 # Largest pointer or scroll step in one message; anything bigger is a bug or an
@@ -18,10 +22,16 @@ OVERVIEW_DELAY = 0.35
 # Everything else needs an unlocked laptop, so a new action is blocked on the
 # lock screen unless someone deliberately adds it here.
 ALLOWED_WHILE_LOCKED = frozenset({"volume", "mute", "mic_mute", "media", "seek"})
+AUDIO_ACTIONS = frozenset({"volume", "mute", "mic_mute"})
+MEDIA_ACTIONS = frozenset({"media", "seek"})
+# Seconds a reading is trusted while change notifications are working, in case
+# one is missed. Reading the volume starts two processes, so it waits longest.
+AUDIO_BACKSTOP = 30
+MEDIA_BACKSTOP = 5
 
 
 class Remote:
-    def __init__(self, virtual_input, audio, guard, media, assets, apps, desktop):
+    def __init__(self, virtual_input, audio, guard, media, assets, apps, desktop, changes=None):
         self.input = virtual_input
         self.audio = audio
         self.guard = guard
@@ -30,6 +40,20 @@ class Remote:
         self.apps = apps
         self.desktop = desktop
         self.switcher = AppSwitcher(virtual_input, desktop)
+        self.changes = changes or NoChanges()
+        self._audio_state = Cached(
+            audio.state, lambda: AUDIO_BACKSTOP if self.changes.audio_alive else 0
+        )
+        self._players = Cached(
+            # D-Bus calls block, so they run outside the event loop.
+            lambda: asyncio.to_thread(media.players),
+            lambda: MEDIA_BACKSTOP if self.changes.signals_alive else 0,
+        )
+        self.changes.connect(
+            on_audio=self._audio_state.invalidate,
+            on_media=self._players.invalidate,
+            on_lock=self._lock_changed,
+        )
         self._actions = {
             "move": self._move,
             "scroll": self._scroll,
@@ -68,6 +92,11 @@ class Remote:
             # quite different, so anything else abandons the switcher first.
             self.switcher.cancel()
         answer = await self._actions[kind](message)
+        # Show the effect of our own action without waiting to be told.
+        if kind in AUDIO_ACTIONS:
+            self._audio_state.invalidate()
+        elif kind in MEDIA_ACTIONS:
+            self._players.invalidate()
         return answer or True
 
     def release(self):
@@ -76,15 +105,32 @@ class Remote:
         self.switcher.cancel()
         self.input.release_all()
 
+    @contextlib.asynccontextmanager
+    async def watching(self):
+        """Keep state current while a phone is connected."""
+        async with self.changes.watching():
+            # Anything may have changed while nobody was watching. The lock is
+            # read only after the watchers listen, so nothing slips in between.
+            self._audio_state.invalidate()
+            self._players.invalidate()
+            async with self.guard.watching():
+                yield
+
+    def _lock_changed(self, shield_up):
+        if shield_up:
+            self.guard.block()  # at once, without waiting for a reading
+        else:
+            self.guard.nudge()
+
     async def state(self):
         state = {"locked": not self.guard.input_allowed()}
         try:
-            state["audio"] = await self.audio.state()
+            state["audio"] = await self._audio_state.get()
         except (OSError, ValueError):
             state["audio"] = None
         try:
-            # D-Bus calls block, so they run outside the event loop.
-            state["media"] = await asyncio.to_thread(self.media.players)
+            players = await self._players.get()
+            state["media"] = advance(players, time.monotonic() - self._players.read_at)
         except Exception:
             state["media"] = []
         try:

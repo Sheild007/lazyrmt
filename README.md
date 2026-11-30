@@ -69,7 +69,7 @@ Android may not open `.local` names.
 | Screen | Controls |
 |---|---|
 | Remote | Trackpad, Super, search (GNOME or web), typing, Escape, volume |
-| Media | Cover art, seek, play, previous and next, player switch, volume, microphone mute |
+| Media | Cover art, seek, play, previous and next, player switch, volume, microphone mute, and keys for the video in front (for sites such as Netflix) |
 | Apps | Open any app. Under *Windows*: app switcher, close, tile and maximize, change workspace, and a second trackpad |
 | Laptop | Brightness, lock, sleep, restart, shut down, pointer speed, scroll direction |
 
@@ -114,21 +114,21 @@ Fedora:
 
 ```sh
 sudo dnf install git python3 python3-evdev python3-gobject gtk3 gtk4 \
-  wireplumber wl-clipboard xdg-utils qrencode
+  wireplumber pulseaudio-utils wl-clipboard xdg-utils qrencode
 ```
 
 Ubuntu and Debian:
 
 ```sh
 sudo apt install git python3 python3-venv python3-evdev python3-gi gir1.2-gtk-4.0 \
-  libgtk-3-bin wireplumber wl-clipboard xdg-utils qrencode
+  libgtk-3-bin wireplumber pulseaudio-utils wl-clipboard xdg-utils qrencode
 ```
 
 Arch Linux:
 
 ```sh
 sudo pacman -S --needed git python python-evdev python-gobject gtk3 gtk4 \
-  wireplumber wl-clipboard xdg-utils qrencode
+  wireplumber libpulse wl-clipboard xdg-utils qrencode
 ```
 
 `qrencode` is optional; it draws the QR code.

@@ -131,7 +131,7 @@ async def websocket(request):
         await ws.close(code=UNAUTHORIZED, message=b"not paired")
         return ws
 
-    async with remote.guard.watching():
+    async with remote.watching():
         await _serve(ws, remote, auth, token)
     return ws
 
