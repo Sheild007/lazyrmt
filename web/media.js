@@ -1,5 +1,7 @@
 // The "now playing" screen.
 
+import { setIcon } from "./icon.js";
+
 // While the knob is being dragged, reports are ignored for this long after its
 // last movement. Not indefinite: no "change" event follows a drag that ends
 // where it began.
@@ -85,9 +87,7 @@ export function attachMedia(root, send, tick) {
         (action === "next" && !current.can_next) ||
         (action === "previous" && !current.can_previous);
     }
-    root
-      .querySelector('[data-media="play_pause"] use')
-      .setAttribute("href", `static/icons.svg#${current?.playing ? "pause" : "play"}`);
+    setIcon(root.querySelector('[data-media="play_pause"]'), current?.playing ? "pause" : "play");
 
     find("progress").classList.toggle("unavailable", !current?.can_seek);
     if (!current || performance.now() < holdUntil) return;

@@ -1,5 +1,7 @@
 // Volume controls. The same control can appear on more than one screen.
 
+import { setIcon } from "./icon.js";
+
 // While a slider is being dragged, at most one message per interval is sent.
 const SEND_EVERY_MS = 80;
 // After release, reports from the laptop are ignored this long so the knob does
@@ -42,7 +44,7 @@ export function attachVolume(controls, send, tick) {
       if (muted === undefined) continue;
       const button = control.querySelector("[data-mute]");
       button.setAttribute("aria-pressed", muted);
-      button.querySelector("use").setAttribute("href", `static/icons.svg#volume-${muted ? "x" : "2"}`);
+      setIcon(button, muted ? "volume-x" : "volume-2");
     }
   };
 

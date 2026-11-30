@@ -1,5 +1,6 @@
 import { attachApps } from "./apps.js";
 import { Connection } from "./connection.js";
+import { setIcon } from "./icon.js";
 import { attachKeyboard } from "./keyboard.js";
 import { attachMedia } from "./media.js";
 import { attachSwitcher } from "./switcher.js";
@@ -74,7 +75,7 @@ function showMicrophone(muted) {
   const button = $("mic");
   button.hidden = muted === null;
   button.setAttribute("aria-pressed", muted === true);
-  button.querySelector("use").setAttribute("href", `static/icons.svg#${muted ? "mic-off" : "mic"}`);
+  setIcon(button, muted ? "mic-off" : "mic");
   button.querySelector("span").textContent = muted ? "Microphone muted" : "Microphone on";
 }
 
