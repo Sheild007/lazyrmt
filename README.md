@@ -23,7 +23,7 @@ cloud service, and the app can sit on the home screen like a native one.
 
 | Computer | Status |
 |---|---|
-| Fedora 42, GNOME 48 (Wayland) | Developed here |
+| Fedora 42, GNOME 48 (Wayland) | Developed and used here, with an iPhone |
 | Fedora 43, Ubuntu 24.04 and 26.04, Debian 13, Arch Linux, with GNOME | Install steps and tests pass in clean containers; desktop control not tried |
 | GNOME on X11 | Not tried. Pasting emoji and non-Latin text will not work |
 | KDE Plasma, Xfce, Cinnamon and other desktops | Not supported: only volume and media work, because the remote cannot confirm the screen is unlocked and so blocks everything else |
@@ -32,8 +32,8 @@ cloud service, and the app can sit on the home screen like a native one.
 | macOS, Windows, WSL | Not supported |
 
 **Phone:** made for Safari on iOS 16.4 or newer and current Chrome on Android.
-The screens have been checked in a desktop browser at phone sizes, not yet on a
-range of real phones. The phone and computer must be on the same network.
+Tested on an iPhone; Android has not been tried on a real phone. The phone and
+computer must be on the same network.
 
 ## Use
 
