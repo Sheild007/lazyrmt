@@ -19,9 +19,9 @@ AUTH_TIMEOUT = 5
 # a phone that vanishes mid-drag is noticed within about three seconds.
 HEARTBEAT = 2.0
 STATE_INTERVAL = 1.0
-# Pointer messages arrive many times a second and do not change anything shown
-# on the phone, so they do not trigger a state update.
-SILENT = frozenset({"move", "scroll"})
+# These arrive in quick succession and change nothing shown on the phone, so
+# they do not trigger a state update.
+SILENT = frozenset({"move", "scroll", "switcher"})
 UNAUTHORIZED = 4401  # private WebSocket close code, mirrors HTTP 401
 
 HEADERS = {
@@ -188,7 +188,7 @@ async def _serve(ws, remote, auth, token):
         # Must happen before any await: aiohttp cancels this handler when the
         # client disconnects, which would skip everything after the next await
         # and leave a mouse button or modifier stuck down.
-        remote.input.release_all()
+        remote.release()
         await asyncio.gather(*tasks, return_exceptions=True)
 
 

@@ -3,6 +3,8 @@
 import asyncio
 import math
 
+from .switcher import AppSwitcher
+
 # Largest pointer or scroll step in one message; anything bigger is a bug or an
 # attempt to misbehave. Arbitrary, far above a real finger movement.
 MAX_STEP = 2000
@@ -27,6 +29,7 @@ class Remote:
         self.assets = assets
         self.apps = apps
         self.desktop = desktop
+        self.switcher = AppSwitcher(virtual_input, desktop)
         self._actions = {
             "move": self._move,
             "scroll": self._scroll,
@@ -46,6 +49,7 @@ class Remote:
             "window": self._window,
             "brightness": self._brightness,
             "power": self._power,
+            "switcher": self._switcher,
         }
 
     async def handle(self, message):
@@ -59,8 +63,18 @@ class Remote:
         kind = message["t"]
         if kind not in ALLOWED_WHILE_LOCKED and not self.guard.input_allowed():
             return False
+        if kind != "switcher":
+            # With Alt still held, a click or a typed letter would do something
+            # quite different, so anything else abandons the switcher first.
+            self.switcher.cancel()
         answer = await self._actions[kind](message)
         return answer or True
+
+    def release(self):
+        """Let go of everything, e.g. after a phone disconnects."""
+        # Cancel first: merely releasing Alt would switch apps.
+        self.switcher.cancel()
+        self.input.release_all()
 
     async def state(self):
         state = {"locked": not self.guard.input_allowed()}
@@ -145,6 +159,14 @@ class Remote:
         # Otherwise the new window opens behind the overview.
         if await asyncio.to_thread(self.apps.overview_open):
             self.input.tap("super")
+
+    async def _switcher(self, message):
+        steps = {name: getattr(self.switcher, name)
+                 for name in ("open", "next", "previous", "select", "cancel")}
+        action = message.get("action")
+        if not isinstance(action, str) or action not in steps:
+            raise ValueError("unknown switcher action")
+        steps[action]()
 
     async def _window(self, message):
         self.input.tap(*self.desktop.window_keys(message.get("action")))

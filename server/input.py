@@ -190,6 +190,9 @@ class VirtualInput:
     def key(self, name, down):
         self._set(self._keyboard, _lookup(KEYS, name), down)
 
+    def is_held(self, name):
+        return (self._keyboard, _lookup(KEYS, name)) in self._held
+
     def tap(self, *names):
         """Press the keys in order, then release them in reverse order."""
         # Resolve every name first so a bad one cannot leave a modifier held.

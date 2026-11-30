@@ -90,6 +90,9 @@ class FakeDesktop:
             raise ValueError("unknown window action")
         return ["alt", "f4"]
 
+    def switcher_keys(self):
+        return ["alt"], "tab"
+
     def brightness(self):
         return 0.8
 

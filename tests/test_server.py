@@ -147,6 +147,7 @@ async def test_locked_laptop_accepts_only_audio(rig):
         {"t": "window", "action": "close"},
         {"t": "brightness", "level": 0.1},
         {"t": "power", "action": "shutdown"},
+        {"t": "switcher", "action": "open"},
     ):
         await ws.send_json(message)
     await settle(ws)
@@ -263,4 +264,46 @@ async def test_locking_from_the_phone_blocks_input_at_once(rig):
     await ws.send_json({"t": "click"})
     await settle(ws)
     assert rig.desktop.calls == [("power", "lock")]
+    assert rig.log == []
+
+
+def keys_pressed(log):
+    return [(code, value) for _, kind, code, value in log if kind == e.EV_KEY]
+
+
+ALT_TAB = [(e.KEY_LEFTALT, 1), (e.KEY_TAB, 1), (e.KEY_TAB, 0)]
+CANCEL = [(e.KEY_ESC, 1), (e.KEY_ESC, 0), (e.KEY_LEFTALT, 0)]
+
+
+async def test_switcher_holds_alt_until_the_finger_lifts(rig):
+    ws = await rig.connect()
+    for action in ("open", "next", "select"):
+        await ws.send_json({"t": "switcher", "action": action})
+    await settle(ws)
+    tab = [(e.KEY_TAB, 1), (e.KEY_TAB, 0)]
+    assert keys_pressed(rig.log) == [*ALT_TAB, *tab, (e.KEY_LEFTALT, 0)]
+
+
+async def test_disconnect_cancels_the_switcher_instead_of_switching(rig):
+    ws = await rig.connect()
+    await ws.send_json({"t": "switcher", "action": "open"})
+    await settle(ws)
+    await ws.close()
+    await asyncio.sleep(0.1)
+    assert keys_pressed(rig.log) == [*ALT_TAB, *CANCEL]
+
+
+async def test_another_action_cancels_the_switcher_first(rig):
+    ws = await rig.connect()
+    await ws.send_json({"t": "switcher", "action": "open"})
+    await ws.send_json({"t": "click"})
+    await settle(ws)
+    assert keys_pressed(rig.log) == [*ALT_TAB, *CANCEL, (e.BTN_LEFT, 1), (e.BTN_LEFT, 0)]
+
+
+@pytest.mark.parametrize("action", ["quit", None, [], "_release"])
+async def test_unknown_switcher_actions_press_nothing(rig, action):
+    ws = await rig.connect()
+    await ws.send_json({"t": "switcher", "action": action})
+    assert (await reply(ws, "error"))["message"]
     assert rig.log == []

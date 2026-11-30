@@ -41,6 +41,24 @@ def test_unset_shortcuts_fall_back_or_explain():
         desktop.window_keys("format_disk")
 
 
+@pytest.mark.parametrize(
+    "configured, expected",
+    [
+        (["<Super>Tab", "<Alt>Tab"], (["alt"], "tab")),
+        (["<Super>Tab"], (["super"], "tab")),
+        (["Print", "<Primary><Super>Tab"], (["ctrl", "super"], "tab")),
+    ],
+)
+def test_switcher_prefers_alt_and_needs_a_modifier(configured, expected):
+    assert desktop_with({"switch-applications": configured}).switcher_keys() == expected
+
+
+@pytest.mark.parametrize("configured", [[], ["Print"]])
+def test_switcher_without_a_usable_shortcut_explains(configured):
+    with pytest.raises(ValueError, match="GNOME Settings"):
+        desktop_with({"switch-applications": configured}).switcher_keys()
+
+
 @pytest.fixture
 def calls(monkeypatch):
     made = []

@@ -82,6 +82,18 @@ class Desktop:
             return fallback
         raise ValueError(f"set a keyboard shortcut for “{key}” in GNOME Settings")
 
+    def switcher_keys(self):
+        """Return (modifiers to hold, key to tap) for the app switcher."""
+        configured = self._shortcuts(WM, "switch-applications")
+        # A shortcut without a modifier leaves nothing to hold down.
+        usable = [keys for keys in map(parse_accelerator, configured) if keys and len(keys) > 1]
+        if not usable:
+            raise ValueError("set a keyboard shortcut for “switch-applications” in GNOME Settings")
+        # Alt before Super when both are set: it is the familiar Alt+Tab, and a
+        # Super key released on its own would open the overview.
+        keys = next((k for k in usable if "alt" in k), usable[0])
+        return keys[:-1], keys[-1]
+
     def _backlight(self):
         # Only built-in panels appear here; external monitors need DDC/CI.
         return next(iter(sorted(self._backlights.glob("*"))), None)
