@@ -88,14 +88,16 @@
           <p class="empty"></p>
         </div>
         <div id="view-windows" class="view" hidden>
+          <button class="switcher" aria-label="App switcher: hold, slide, then lift">
+            <svg aria-hidden="true"><use href="static/icons.svg#arrow-left"/></svg><span>Hold and slide to switch apps</span><svg aria-hidden="true"><use href="static/icons.svg#arrow-right"/></svg>
+          </button>
           <div class="tiles">
-            <button data-window="switch"><svg aria-hidden="true"><use href="static/icons.svg#arrow-left-right"/></svg><span>Last app</span></button>
+            <button data-window="minimize"><svg aria-hidden="true"><use href="static/icons.svg#minimize-2"/></svg><span>Minimize</span></button>
             <button data-window="maximize"><svg aria-hidden="true"><use href="static/icons.svg#maximize"/></svg><span>Maximize</span></button>
             <button class="danger" data-window="close"><svg aria-hidden="true"><use href="static/icons.svg#x"/></svg><span>Close</span></button>
             <button data-window="tile_left"><svg aria-hidden="true"><use href="static/icons.svg#panel-left"/></svg><span>Tile left</span></button>
             <button data-window="fullscreen"><svg aria-hidden="true"><use href="static/icons.svg#maximize-2"/></svg><span>Full screen</span></button>
             <button data-window="tile_right"><svg aria-hidden="true"><use href="static/icons.svg#panel-right"/></svg><span>Tile right</span></button>
-            <button data-window="minimize"><svg aria-hidden="true"><use href="static/icons.svg#minimize-2"/></svg><span>Minimize</span></button>
             <button data-key="super"><svg aria-hidden="true"><use href="static/icons.svg#command"/></svg><span>Overview</span></button>
           </div>
           <h3>Workspaces</h3>

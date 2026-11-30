@@ -339,8 +339,22 @@ h3 {
 
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tiles button { flex-direction: column; height: 76px; font-size: 13px; }
-/* Last, so the two leftover buttons share the bottom row evenly. */
-.tiles button:last-child { grid-column: span 2; }
+/* Seven buttons: the one left over fills the bottom row. */
+.tiles button:last-child { grid-column: 1 / -1; }
+
+.switcher {
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  /* The finger slides along this button; the page must not scroll with it. */
+  touch-action: none;
+}
+.switcher.active, .switcher.active:active { background: var(--tint); color: #fff; }
+.switcher.cancelling, .switcher.cancelling:active { background: var(--fill-pressed); color: var(--red); }
+/* It is held rather than tapped, so it does not shrink like other buttons. */
+.switcher:active { transform: none; }
 
 .dpad {
   display: grid;
@@ -537,7 +551,7 @@ button.plain { background: none; color: var(--tint); font-weight: 600; }
 
   .tiles { grid-template-columns: repeat(4, 1fr); }
   .tiles button { height: 60px; }
-  .tiles button:last-child { grid-column: auto; }
+  .tiles button:last-child { grid-column: span 2; }
 }
 
 @media (prefers-contrast: more) {

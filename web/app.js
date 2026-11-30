@@ -2,6 +2,7 @@ import { attachApps } from "./apps.js";
 import { Connection } from "./connection.js";
 import { attachKeyboard } from "./keyboard.js";
 import { attachMedia } from "./media.js";
+import { attachSwitcher } from "./switcher.js";
 import { attachSystem } from "./system.js";
 import { attachTrackpad } from "./trackpad.js";
 import { attachVolume } from "./volume.js";
@@ -60,6 +61,7 @@ function showState(state) {
     trackpad.cancel();
     keyboard.close();
     system.close();
+    switcher.abort();
   }
   system.render(state.brightness);
   $("locked-note").hidden = !state.locked;
@@ -78,6 +80,7 @@ function showMicrophone(muted) {
 
 function showTab(name) {
   keyboard.close();
+  switcher.abort();
   if (name === "apps") apps.refresh();
   for (const tab of document.querySelectorAll("[role=tab]")) {
     const selected = tab.dataset.tab === name;
@@ -206,9 +209,17 @@ for (const button of document.querySelectorAll("[data-window]")) {
     send({ t: "window", action: button.dataset.window });
   });
 }
+const switcher = attachSwitcher(document.querySelector(".switcher"), {
+  send,
+  tick,
+  // A tap on the trackpad releases its button a moment later, which would
+  // otherwise arrive after the switcher opened and cancel it.
+  beforeOpen: () => trackpad.cancel(),
+});
 for (const choice of document.querySelectorAll("[data-view]")) {
   choice.addEventListener("click", () => {
     tick();
+    switcher.abort();
     for (const other of document.querySelectorAll("[data-view]")) {
       other.setAttribute("aria-selected", other === choice);
       $(`view-${other.dataset.view}`).hidden = other !== choice;

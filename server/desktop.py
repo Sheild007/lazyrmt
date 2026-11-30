@@ -11,7 +11,6 @@ MUTTER = "org.gnome.mutter.keybindings"
 
 # action: (settings schema, key, keys to press if no shortcut is set)
 WINDOW_ACTIONS = {
-    "switch": (WM, "switch-applications", None),
     "close": (WM, "close", None),
     "minimize": (WM, "minimize", None),
     "maximize": (WM, "toggle-maximized", None),
