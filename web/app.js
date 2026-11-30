@@ -81,6 +81,7 @@ function showMicrophone(muted) {
 function showTab(name) {
   keyboard.close();
   switcher.abort();
+  trackpad.cancel();
   if (name === "apps") apps.refresh();
   for (const tab of document.querySelectorAll("[role=tab]")) {
     const selected = tab.dataset.tab === name;
@@ -177,7 +178,7 @@ $("code").addEventListener("input", () => {
   if ($("code").value.replace(/\D/g, "").length === 6) $("pair-form").requestSubmit();
 });
 
-const trackpad = attachTrackpad($("trackpad"), send, tick);
+const trackpad = attachTrackpad(document.querySelectorAll(".trackpad"), send, tick);
 const keyboard = attachKeyboard({ sheet: $("keyboard"), field: $("typing"), send, tick });
 $("keyboard-open").addEventListener("click", () => keyboard.open());
 $("search-open").addEventListener("click", () => {
@@ -220,6 +221,7 @@ for (const choice of document.querySelectorAll("[data-view]")) {
   choice.addEventListener("click", () => {
     tick();
     switcher.abort();
+    trackpad.cancel();
     for (const other of document.querySelectorAll("[data-view]")) {
       other.setAttribute("aria-selected", other === choice);
       $(`view-${other.dataset.view}`).hidden = other !== choice;

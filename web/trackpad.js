@@ -122,21 +122,25 @@ export function batched(send, schedule = requestAnimationFrame) {
   };
 }
 
-export function attachTrackpad(surface, send, onTap) {
+// All surfaces feed one recogniser, so the speed and scroll settings and a held
+// button are shared between screens. Only one surface is visible at a time.
+export function attachTrackpad(surfaces, send, onTap) {
   const gestures = new Gestures(batched(send));
-  surface.addEventListener("pointerdown", (event) => {
-    surface.setPointerCapture(event.pointerId);
-    gestures.down(event.pointerId, event.clientX, event.clientY, event.timeStamp);
-  });
-  surface.addEventListener("pointermove", (event) => {
-    gestures.move(event.pointerId, event.clientX, event.clientY);
-  });
-  surface.addEventListener("pointerup", (event) => {
-    const wasHolding = gestures.holding;
-    gestures.up(event.pointerId, event.timeStamp);
-    if (gestures.holding && !wasHolding) onTap();
-  });
-  surface.addEventListener("pointercancel", () => gestures.cancel());
-  surface.addEventListener("contextmenu", (event) => event.preventDefault());
+  for (const surface of surfaces) {
+    surface.addEventListener("pointerdown", (event) => {
+      surface.setPointerCapture(event.pointerId);
+      gestures.down(event.pointerId, event.clientX, event.clientY, event.timeStamp);
+    });
+    surface.addEventListener("pointermove", (event) => {
+      gestures.move(event.pointerId, event.clientX, event.clientY);
+    });
+    surface.addEventListener("pointerup", (event) => {
+      const wasHolding = gestures.holding;
+      gestures.up(event.pointerId, event.timeStamp);
+      if (gestures.holding && !wasHolding) onTap();
+    });
+    surface.addEventListener("pointercancel", () => gestures.cancel());
+    surface.addEventListener("contextmenu", (event) => event.preventDefault());
+  }
   return gestures;
 }

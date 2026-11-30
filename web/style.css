@@ -338,7 +338,7 @@ h3 {
 }
 
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.tiles button { flex-direction: column; height: 76px; font-size: 13px; }
+.tiles button { flex-direction: column; gap: 4px; height: 64px; font-size: 13px; }
 /* Seven buttons: the one left over fills the bottom row. */
 .tiles button:last-child { grid-column: 1 / -1; }
 
@@ -362,11 +362,16 @@ h3 {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
-.dpad button { height: 56px; }
+.dpad button { height: 48px; }
 .dpad .up { grid-area: up; }
 .dpad .down { grid-area: down; }
 .dpad .left { grid-area: left; }
 .dpad .right { grid-area: right; }
+
+/* The Windows trackpad takes the height left over; on small phones the screen
+   scrolls instead of squeezing it below a usable size. */
+#view-windows { flex: 1 0 auto; }
+#view-windows .trackpad { flex: 1 0 auto; min-height: 150px; }
 
 .danger { color: var(--red); }
 
@@ -552,6 +557,22 @@ button.plain { background: none; color: var(--tint); font-weight: 600; }
   .tiles { grid-template-columns: repeat(4, 1fr); }
   .tiles button { height: 60px; }
   .tiles button:last-child { grid-column: span 2; }
+
+  /* The trackpad sits beside the buttons and stays put while they scroll. */
+  #view-windows { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 12px; }
+  #view-windows > * { grid-column: 1; }
+  #view-windows .trackpad { grid-column: 2; grid-row: 1 / span 4; position: sticky; top: 0; align-self: start; height: 55dvh; }
+}
+
+/* Shorter phones: tighten the Windows screen so the trackpad stays in view. */
+@media (orientation: portrait) and (max-height: 750px) {
+  #view-windows { gap: 8px; }
+  #view-windows h3 { display: none; }
+  .switcher, .tiles button { height: 52px; }
+  .tiles { gap: 6px; }
+  .tiles button { gap: 0; }
+  .dpad { gap: 6px; }
+  .dpad button { height: var(--target); }
 }
 
 @media (prefers-contrast: more) {
