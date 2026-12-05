@@ -41,6 +41,16 @@ def detect_site(player_id, data):
     return None
 
 
+def is_site_title(home, title):
+    """Whether the title is just the site's name, as Netflix sets it.
+
+    Such a page has no artwork of its own, so whatever art the browser sends is
+    its own logo (recent Chrome sends one) and the site icon should win.
+    """
+    needles = next(needles for site, needles in SITES if site == home)
+    return title.strip().lower() in needles
+
+
 def host_file(path):
     """Find a file named by a player, which may be sandboxed.
 
@@ -94,7 +104,7 @@ class Media:
             "playing": player.get("PlaybackStatus") == "Playing",
             "title": str(data.get("xesam:title", "")),
             "artist": ", ".join(map(str, data.get("xesam:artist", []))),
-            "art": self._art(data.get("mpris:artUrl", "")) or self._logo(player_id, data),
+            "art": self._cover(player_id, data),
             "length": length,
             "position": player.get("Position", 0) / MICROSECONDS,
             "rate": player.get("Rate", 1.0),
@@ -103,10 +113,16 @@ class Media:
             "can_previous": bool(player.get("CanGoPrevious")),
         }
 
-    def _logo(self, player_id, data):
-        """The site's own icon, standing in for cover art the browser did not send."""
+    def _cover(self, player_id, data):
+        art = self._art(data.get("mpris:artUrl", ""))
         site = detect_site(player_id, data)
-        return self._logos.get(site) if self._logos and site else None
+        if not (self._logos and site):
+            return art
+        logo = self._logos.get(site)
+        # Without the title check a YouTube thumbnail would be replaced too.
+        if is_site_title(site, str(data.get("xesam:title", ""))):
+            return logo or art
+        return art or logo
 
     def _art(self, url):
         parts = urlsplit(str(url))

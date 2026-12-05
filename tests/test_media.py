@@ -172,3 +172,25 @@ def test_failed_fetch_is_not_retried_every_poll(tmp_path):
         assert logos.get("https://x.test/") is None
         time.sleep(0.05)
     assert calls == ["https://x.test/"]
+
+
+class FakeLogos:
+    def get(self, home):
+        return "/asset/logo"
+
+
+def play(title, art):
+    data = {"xesam:title": title, "mpris:artUrl": art}
+    return Media(Assets(), FakeLogos())._cover("chromium.instance2", data)
+
+
+def test_site_icon_beats_the_browsers_own_logo_when_the_title_is_the_site_name():
+    # Chrome sends its own logo as art for a page that has none.
+    assert play("Netflix", "https://chrome.test/logo.png") == "/asset/logo"
+
+
+def test_real_cover_art_is_kept_for_pages_with_their_own_title():
+    assert play("A video", "https://img.test/thumb.jpg") == "https://img.test/thumb.jpg"
+    # With no art at all, the site icon still fills the gap.
+    assert play("Netflix documentary", "") == "/asset/logo"
+    assert play("Unrelated video", "") is None
