@@ -19,6 +19,7 @@ from .events import Changes
 from .guard import BACKSTOP_INTERVAL, POLL_INTERVAL, LockGuard, SessionReader
 from .input import VirtualInput
 from .main import create_app
+from .logos import Logos
 from .media import Media
 from .remote import Remote
 
@@ -56,7 +57,7 @@ def start(port):
     assets = Assets()
     desktop = Desktop(lambda: session.session_path)
     remote = Remote(
-        virtual_input, Audio(), guard, Media(assets), assets, Apps(assets), desktop, changes
+        virtual_input, Audio(), guard, Media(assets, Logos(assets)), assets, Apps(assets), desktop, changes
     )
     app = create_app(remote, Auth())
     # Flushed so the address shows in the journal as soon as a service starts.

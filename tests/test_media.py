@@ -1,9 +1,12 @@
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
 from lazyrmt import bus, media
 from lazyrmt.assets import Assets, image_type
+from lazyrmt.logos import Logos, icon_candidates
 from lazyrmt.media import Media, host_file
 
 SPOTIFY = media.PREFIX + "spotify"
@@ -110,3 +113,62 @@ def test_assets_stay_consistent_across_threads():
         list(pool.map(lambda n: assets.url(f"/{n % 12}"), range(4000)))
     assert len(assets._names) == len(assets._paths) == 5
     assert all(assets.path(name) == path for path, name in assets._names.items())
+
+
+@pytest.mark.parametrize(
+    "player, data, site",
+    [
+        ("chromium.instance2", {"xesam:title": "Netflix"}, "https://www.netflix.com/"),
+        ("firefox.instance9", {"xesam:url": "https://www.youtube.com/watch?v=x"}, "https://www.youtube.com/"),
+        ("chromium.instance2", {"xesam:title": "Some documentary"}, None),
+        # A native player is not a browser, whatever its song is called.
+        ("spotify", {"xesam:title": "Netflix"}, None),
+    ],
+)
+def test_site_is_guessed_for_browsers_only(player, data, site):
+    assert media.detect_site(player, data) == site
+
+
+PAGE = """<link rel="icon" sizes="32x32" href="/small.png">
+<link href='/touch.png' rel='apple-touch-icon' sizes='180x180'>"""
+
+
+def test_touch_icon_is_preferred_over_favicon():
+    assert icon_candidates(PAGE, "https://x.test/") == [
+        "https://x.test/touch.png",
+        "https://x.test/small.png",
+        "https://x.test/favicon.ico",
+    ]
+
+
+def test_logo_is_fetched_in_the_background_then_served_from_cache(tmp_path):
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+    pages = {"https://x.test/": PAGE.encode(), "https://x.test/touch.png": png}
+    done = threading.Event()
+
+    def fetch(url, limit):
+        try:
+            return pages[url]
+        finally:
+            done.set()
+
+    logos = Logos(Assets(), tmp_path, fetch)
+    assert logos.get("https://x.test/") is None  # never waits for the network
+    deadline = time.monotonic() + 5
+    while not (tmp_path / "x.test").is_file() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert logos.get("https://x.test/").startswith("/asset/")
+
+
+def test_failed_fetch_is_not_retried_every_poll(tmp_path):
+    calls = []
+
+    def fetch(url, limit):
+        calls.append(url)
+        raise OSError("offline")
+
+    logos = Logos(Assets(), tmp_path, fetch)
+    for _ in range(3):
+        assert logos.get("https://x.test/") is None
+        time.sleep(0.05)
+    assert calls == ["https://x.test/"]

@@ -72,6 +72,7 @@ flowchart TD
 | `media.py` | Players through MPRIS; cover art |
 | `apps.py` | Installed apps, launching, web search |
 | `desktop.py` | GNOME shortcuts, brightness, power |
+| `logos.py` | Fetches a streaming site's own icon, for browser players that send no cover art |
 | `assets.py` | Serves icons and cover art under random names |
 | `bus.py` | Small D-Bus helpers |
 

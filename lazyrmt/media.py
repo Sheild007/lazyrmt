@@ -15,6 +15,31 @@ PLAYER = "org.mpris.MediaPlayer2.Player"
 COMMANDS = {"play_pause": "PlayPause", "next": "Next", "previous": "Previous"}
 MICROSECONDS = 1_000_000
 
+# Browsers all show up as one "Chrome" player and send no cover art for many
+# streaming sites, so the site is guessed from what they do send: the page URL
+# when present, otherwise the title, which Netflix sets to just "Netflix".
+# Matched against a lower-cased haystack; first hit wins.
+BROWSERS = ("chrom", "firefox", "brave", "edge", "vivaldi", "opera")
+SITES = (
+    ("https://www.youtube.com/", ("youtube.com", "youtu.be", "youtube")),
+    ("https://www.netflix.com/", ("netflix.com", "netflix")),
+    ("https://www.primevideo.com/", ("primevideo.com", "prime video")),
+    ("https://www.disneyplus.com/", ("disneyplus.com", "disney+")),
+    ("https://www.twitch.tv/", ("twitch.tv", "twitch")),
+    ("https://open.spotify.com/", ("open.spotify.com",)),
+)
+
+
+def detect_site(player_id, data):
+    """Return the home page of the streaming site a browser is playing, or None."""
+    if not player_id.lower().startswith(BROWSERS):
+        return None
+    haystack = f"{data.get('xesam:url', '')} {data.get('xesam:title', '')}".lower()
+    for home, needles in SITES:
+        if any(needle in haystack for needle in needles):
+            return home
+    return None
+
 
 def host_file(path):
     """Find a file named by a player, which may be sandboxed.
@@ -33,8 +58,9 @@ def host_file(path):
 
 
 class Media:
-    def __init__(self, assets):
+    def __init__(self, assets, logos=None):
         self._assets = assets
+        self._logos = logos
 
     def _names(self):
         (names,) = bus.call(
@@ -61,13 +87,14 @@ class Media:
         player = bus.get_all(bus.SESSION, name, OBJECT, PLAYER)
         data = player.get("Metadata", {})
         length = data.get("mpris:length", 0) / MICROSECONDS
+        player_id = name.removeprefix(PREFIX)
         return {
-            "id": name.removeprefix(PREFIX),
+            "id": player_id,
             "name": root.get("Identity", name.removeprefix(PREFIX)),
             "playing": player.get("PlaybackStatus") == "Playing",
             "title": str(data.get("xesam:title", "")),
             "artist": ", ".join(map(str, data.get("xesam:artist", []))),
-            "art": self._art(data.get("mpris:artUrl", "")),
+            "art": self._art(data.get("mpris:artUrl", "")) or self._logo(player_id, data),
             "length": length,
             "position": player.get("Position", 0) / MICROSECONDS,
             "rate": player.get("Rate", 1.0),
@@ -75,6 +102,11 @@ class Media:
             "can_next": bool(player.get("CanGoNext")),
             "can_previous": bool(player.get("CanGoPrevious")),
         }
+
+    def _logo(self, player_id, data):
+        """The site's own icon, standing in for cover art the browser did not send."""
+        site = detect_site(player_id, data)
+        return self._logos.get(site) if self._logos and site else None
 
     def _art(self, url):
         parts = urlsplit(str(url))
