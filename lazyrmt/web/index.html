@@ -74,6 +74,14 @@
           <button data-media="next" aria-label="Next"><svg aria-hidden="true"><use href="static/icons.svg#skip-forward"/></svg></button>
         </div>
         <div data-volume></div>
+        <div id="sound-on" class="sound-on" hidden>
+          <h3>Play sound on</h3>
+          <div class="segmented">
+            <button data-output="laptop" aria-selected="true">Laptop</button>
+            <button data-output="phone" aria-selected="false">Phone</button>
+            <button data-output="both" aria-selected="false">Both</button>
+          </div>
+        </div>
         <button id="mic" aria-pressed="false"><svg aria-hidden="true"><use href="static/icons.svg#mic"/></svg><span>Microphone on</span></button>
         <!-- Key presses rather than media controls: they reach whichever video is
              in front, including sites that never announce a player to Linux. -->

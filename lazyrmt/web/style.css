@@ -578,7 +578,7 @@ button.plain { background: none; color: var(--tint); font-weight: 600; }
   .dpad button { height: var(--target); }
 
   .media { gap: 8px; }
-  .video-keys h3 { display: none; }
+  .video-keys h3, .sound-on h3 { display: none; }
   .video-keys .quick button { height: 52px; gap: 0; }
 }
 
