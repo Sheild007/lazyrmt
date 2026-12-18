@@ -3,6 +3,7 @@ import { Connection } from "./connection.js";
 import { setIcon } from "./icon.js";
 import { attachKeyboard } from "./keyboard.js";
 import { attachMedia } from "./media.js";
+import { attachSpeaker } from "./speaker.js";
 import { attachSwitcher } from "./switcher.js";
 import { attachSystem } from "./system.js";
 import { attachTrackpad } from "./trackpad.js";
@@ -68,6 +69,7 @@ function showState(state) {
   $("locked-note").hidden = !state.locked;
   volume.render(state.audio);
   media.render(state.media);
+  speaker.render(state.speaker === true);
   showMicrophone(state.audio?.mic_muted ?? null);
 }
 
@@ -92,6 +94,7 @@ function showTab(name) {
 }
 
 function showPairing(error = "") {
+  speaker.stop();
   connection?.stop();
   connection = null;
   keyboard.close();
@@ -193,6 +196,7 @@ for (const slot of document.querySelectorAll("[data-volume]")) {
 }
 const volume = attachVolume([...document.querySelectorAll(".volume")], send, tick);
 const media = attachMedia($("tab-media"), send, tick);
+const speaker = attachSpeaker($("sound-on"), { token: () => storage.get(TOKEN), tick, toast });
 const apps = attachApps($("tab-apps"), send, (app) => {
   tick();
   toast(send({ t: "launch", app: app.id }) ? `Opening ${app.name}` : "Not connected");
