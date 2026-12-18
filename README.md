@@ -1,9 +1,10 @@
 # lazyrmt
 
 Control a Linux (GNOME) computer from an iPhone or Android browser: trackpad,
-keyboard, volume, media, apps, windows and power.
+keyboard, volume, media, apps, windows and power. It can also play the
+computer's sound on the phone.
 
-![Remote, media, windows and laptop screens](docs/screens.png)
+![Remote, media (with Play sound on), windows and laptop screens](docs/screens.png)
 
 [Install](#install) · [Use](#use) · [How it works](docs/ARCHITECTURE.md)
 
