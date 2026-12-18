@@ -60,7 +60,7 @@ flowchart TD
 | File in `lazyrmt/` | Responsibility |
 |---|---|
 | `__main__.py` | The `lazyrmt` command: `start`, `pair`, `unpair`; wires the parts together |
-| `main.py` | Web server, `Host` and `Origin` checks, WebSocket loop, state push |
+| `main.py` | Web server, `Host` and `Origin` checks, WebSocket loop, state push, the `/audio` stream to the phone |
 | `auth.py` | Pairing codes and per-phone tokens, stored in `~/.config/lazyrmt` |
 | `remote.py` | The list of allowed actions, their validation, and the lock rule |
 | `guard.py` | Reads the session and screen shield; blocks input unless confirmed unlocked |
@@ -69,6 +69,7 @@ flowchart TD
 | `events.py` | Watches audio (`pactl subscribe`) and D-Bus signals |
 | `cache.py` | Cached readings and playback position |
 | `audio.py` | Volume and microphone through `wpctl` |
+| `speaker.py` | Phone as a speaker: a virtual output (pactl), captured with `pw-record`; in *Both*, a delayed copy to the speakers |
 | `media.py` | Players through MPRIS; cover art |
 | `apps.py` | Installed apps, launching, web search |
 | `desktop.py` | GNOME shortcuts, brightness, power |
@@ -84,6 +85,7 @@ flowchart TD
 | `keyboard.js` | Mirrors a text field to the computer |
 | `switcher.js` | Hold and slide app switcher |
 | `volume.js`, `media.js`, `apps.js`, `system.js` | The controls on each screen |
+| `speaker.js` | Plays the computer's sound: schedules 10 ms frames 50 ms ahead and reports the lag |
 | `icon.js` | Changes an icon only when it differs, to avoid flicker |
 
 ## Pairing
@@ -216,6 +218,26 @@ The first message must be `{"t": "auth", "token": ...}`. After that:
 
 The service answers with `state`, `apps` or `error`. A new action is refused on
 a locked screen unless someone adds it to `ALLOWED_WHILE_LOCKED`.
+
+### The sound stream
+
+A second WebSocket, `/audio`, carries the computer's sound to the phone. It is
+separate so that sound keeps flowing while the control socket is closed (the app
+in the background). Its first message is `{"t": "listen", "token", "mode"}` with
+`mode` `phone` or `both`; then the phone may send `{"t": "mode", "mode"}` and,
+every 2 seconds, `{"t": "lag", "ms"}`. The service sends binary frames: 10 ms of
+48 kHz 16-bit stereo PCM. It works while the computer is locked, like volume.
+State includes `"speaker": true` where the system can do this.
+
+Measured with an iPhone on a 4G dongle's Wi-Fi: capture 5 ms, network a few ms
+with spikes to ~50 ms, the phone's 50 ms buffer and its 13 ms output, about
+70 to 90 ms in all. In *Both*, the speakers get a copy delayed by the reported
+lag (`module-loopback latency_msec`), re-set only when the lag moves by more than
+20 ms, because each change is a short glitch.
+
+The virtual output is a pactl module, which would outlive a crash and leave the
+computer silent. So the service removes any left over when it starts, and the
+systemd unit restarts it after a failure.
 
 ## Staying connected
 

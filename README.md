@@ -68,7 +68,7 @@ Android may not open `.local` names.
 | Screen | Controls |
 |---|---|
 | Remote | Trackpad, Super, search (GNOME or web), typing, Escape, volume |
-| Media | Cover art, seek, play, previous and next, player switch, volume, microphone mute, and keys for the video in front |
+| Media | Cover art, seek, play, previous and next, player switch, volume, microphone mute, keys for the video in front, and *Play sound on*: Laptop, Phone or Both (Linux) |
 | Apps | Open any app. Under *Windows*: app switcher, close, tile and maximize, change workspace, and a second trackpad |
 | Laptop | Brightness, lock, sleep, restart, shut down, pointer speed, scroll direction |
 
@@ -96,6 +96,20 @@ one player at a time. Click the video once with the trackpad, then use the
 
 In the typing panel, tap Ctrl, Alt, Shift or Super and then a letter to send a
 shortcut.
+
+**The phone as a speaker (Linux):** on the Media screen, *Play sound on* sends
+the computer's sound to the phone.
+
+| Choice | Result |
+|---|---|
+| Laptop | Normal: sound from the computer |
+| Phone | The computer is silent; the phone plays everything, including videos |
+| Both | Both play; the computer is delayed by the phone's lag so they sound as one |
+
+The phone plays about 70 to 90 ms behind the computer, which is not noticeable
+on a video on the phone alone. Keep the app open: the sound stops a few
+seconds after the phone closes it, and then goes back to the computer. The
+volume slider sets the level; the phone's own buttons work too.
 
 **While the computer is locked, only volume and media controls work.**
 
@@ -241,7 +255,7 @@ Anyone who controls this app controls the computer.
 - There is a fixed list of actions and no way to run a command. A paired phone
   can still type into a terminal, so treat it like the keyboard.
 - **The connection is plain HTTP.** Someone else on the same network could read
-  what you type or take over the session. Use it only on a network you trust,
+  what you type, hear the sound sent to the phone, or take over the session. Use it only on a network you trust,
   do not type passwords through it, and never expose the port to the internet.
 
 ## Limits
@@ -255,6 +269,8 @@ Anyone who controls this app controls the computer.
 - Brightness changes a laptop's built-in screen only, not external monitors.
 - Restart and shut down show GNOME's own countdown on the computer.
 - Web search uses Google.
+- Playing sound on the phone needs Linux with PipeWire. Games and calls cannot
+  be delayed to match, so in those the phone is 70 to 90 ms late.
 - iPhones do not vibrate on taps.
 
 ## Troubleshooting
