@@ -31,7 +31,7 @@ for name in sorted(p.stem for p in pathlib.Path("/usr/share/lazyrmt/lazyrmt").gl
 from lazyrmt.main import WEB
 assert (WEB / "index.html").is_file() and (WEB / "icons" / "icon-192.png").is_file()
 print("modules, GTK and web files: ok")'
-for command in wpctl pactl gtk-launch wl-copy xdg-open systemd-run; do
+for command in wpctl pactl pw-record gtk-launch wl-copy xdg-open systemd-run; do
   command -v "$command" >/dev/null || { echo "MISSING command: $command"; exit 1; }
 done
 echo "commands: ok"
