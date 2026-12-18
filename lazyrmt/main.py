@@ -23,6 +23,8 @@ STATE_INTERVAL = 1.0
 # they do not trigger a state update.
 SILENT = frozenset({"move", "scroll", "switcher"})
 UNAUTHORIZED = 4401  # private WebSocket close code, mirrors HTTP 401
+# The sound stream re-reads the paired devices this often, not for every frame.
+RECHECK_EVERY = 1.0
 
 HEADERS = {
     "Content-Security-Policy": (
@@ -38,6 +40,7 @@ HEADERS = {
 REMOTE = web.AppKey("remote", object)
 AUTH = web.AppKey("auth", object)
 HOSTNAMES = web.AppKey("hostnames", frozenset)
+SPEAKER = web.AppKey("speaker", object)
 
 log = logging.getLogger("lazyrmt")
 
@@ -70,7 +73,7 @@ async def check_source(request, handler):
         raise web.HTTPForbidden(text="unknown host name")
     # Browsers attach Origin to POSTs and WebSocket handshakes, which is how a
     # request started by some other website is recognised.
-    if (request.method != "GET" or request.path == "/ws") and not same_origin(request):
+    if (request.method != "GET" or request.path in ("/ws", "/audio")) and not same_origin(request):
         raise web.HTTPForbidden(text="cross-origin request")
     return await handler(request)
 
@@ -131,12 +134,14 @@ async def websocket(request):
         await ws.close(code=UNAUTHORIZED, message=b"not paired")
         return ws
 
+    # Lets the phone offer "play on the phone" only where the computer can.
+    extra = {"speaker": request.app[SPEAKER] is not None}
     async with remote.watching():
-        await _serve(ws, remote, auth, token)
+        await _serve(ws, remote, auth, token, extra)
     return ws
 
 
-async def _serve(ws, remote, auth, token):
+async def _serve(ws, remote, auth, token, extra):
     queue, changed = asyncio.Queue(), asyncio.Event()
     closing = []
 
@@ -155,7 +160,7 @@ async def _serve(ws, remote, auth, token):
                 disconnect_unpaired()
                 return
             changed.clear()
-            await ws.send_json({"t": "state", **await remote.state()})
+            await ws.send_json({"t": "state", **await remote.state(), **extra})
             try:
                 await asyncio.wait_for(changed.wait(), STATE_INTERVAL)
             except asyncio.TimeoutError:
@@ -202,17 +207,79 @@ async def _serve(ws, remote, auth, token):
         await asyncio.gather(*tasks, *closing, return_exceptions=True)
 
 
-def create_app(remote, auth, hostname=None):
+async def audio(request):
+    """Stream the computer's sound to a phone, which also picks the mode.
+
+    The phone sends {"t": "listen", "token", "mode"} first, then "mode" and
+    "lag" updates. Closing the socket gives the sound back to the speakers.
+    """
+    speaker, auth = request.app[SPEAKER], request.app[AUTH]
+    if speaker is None:
+        raise web.HTTPNotFound()
+    ws = web.WebSocketResponse(heartbeat=HEARTBEAT, max_msg_size=4096)
+    await ws.prepare(request)
+    try:
+        hello = await ws.receive_json(timeout=AUTH_TIMEOUT)
+        token, mode = hello["token"], hello["mode"]
+    except (asyncio.TimeoutError, TypeError, ValueError, KeyError):
+        token = mode = None
+    if not auth.check(token):
+        await ws.close(code=UNAUTHORIZED, message=b"not paired")
+        return ws
+
+    async with speaker.listen(mode) as frames:
+        async def forward():
+            checked = asyncio.get_running_loop().time()
+            while not ws.closed:
+                frame = await frames.get()
+                now = asyncio.get_running_loop().time()
+                if now - checked > RECHECK_EVERY:
+                    if not auth.check(token):
+                        await ws.close(code=UNAUTHORIZED, message=b"not paired")
+                        return
+                    checked = now
+                await ws.send_bytes(frame)
+
+        sending = asyncio.create_task(forward())
+        try:
+            async for received in ws:
+                if received.type != WSMsgType.TEXT:
+                    continue
+                try:
+                    message = json.loads(received.data)
+                    if message["t"] == "mode":
+                        await speaker.update(frames, mode=message["mode"])
+                    elif message["t"] == "lag":
+                        await speaker.update(frames, lag_ms=_milliseconds(message["ms"]))
+                except (ValueError, TypeError, KeyError):
+                    continue  # a malformed update changes nothing
+                except OSError as error:
+                    log.warning("could not route sound to the phone: %s", error)
+        finally:
+            sending.cancel()
+            await asyncio.gather(sending, return_exceptions=True)
+    return ws
+
+
+def _milliseconds(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        raise ValueError("lag must be a number")
+    return value
+
+
+def create_app(remote, auth, hostname=None, speaker=None):
     name = (hostname or socket.gethostname()).lower()
     app = web.Application(middlewares=[check_source], client_max_size=16 * 1024)
     app[REMOTE] = remote
     app[AUTH] = auth
+    app[SPEAKER] = speaker
     app[HOSTNAMES] = frozenset({"localhost", name, f"{name.split('.')[0]}.local"})
     app.on_response_prepare.append(add_headers)
     app.router.add_get("/", index)
     app.router.add_get("/asset/{name}", asset)
     app.router.add_post("/api/pair", pair)
     app.router.add_get("/ws", websocket)
+    app.router.add_get("/audio", audio)
     app.router.add_static("/static", WEB)
 
     async def watch_lock(_app):
@@ -222,4 +289,12 @@ def create_app(remote, auth, hostname=None):
         await asyncio.gather(task, return_exceptions=True)
 
     app.cleanup_ctx.append(watch_lock)
+
+    if speaker is not None:
+        async def own_speaker(_app):
+            await speaker.clean_up()  # after a crash the sound may still point at the phone
+            yield
+            await speaker.close()
+
+        app.cleanup_ctx.append(own_speaker)
     return app

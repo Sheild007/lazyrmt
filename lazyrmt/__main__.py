@@ -22,6 +22,7 @@ from .main import create_app
 from .logos import Logos
 from .media import Media
 from .remote import Remote
+from .speaker import Speaker
 
 # Arbitrary unprivileged port; Fedora Workstation's firewall already allows it.
 DEFAULT_PORT = 8765
@@ -59,7 +60,7 @@ def start(port):
     remote = Remote(
         virtual_input, Audio(), guard, Media(assets, Logos(assets)), assets, Apps(assets), desktop, changes
     )
-    app = create_app(remote, Auth())
+    app = create_app(remote, Auth(), speaker=Speaker())
     # Flushed so the address shows in the journal as soon as a service starts.
     print("Open on your phone:", *urls(port), sep="\n  ", flush=True)
     try:

@@ -57,6 +57,7 @@ overrides:
       - gtk3 # provides gtk-launch
       - wireplumber
       - pulseaudio-utils # pactl, to notice volume changes
+      - pipewire-utils # pw-record, to play the sound on the phone
       - wl-clipboard
       - xdg-utils
       - systemd
@@ -72,6 +73,7 @@ overrides:
       - libgtk-3-bin
       - wireplumber
       - pulseaudio-utils
+      - pipewire-bin # pw-record
       - wl-clipboard
       - xdg-utils
       - systemd
