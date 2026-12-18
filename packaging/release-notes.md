@@ -1,5 +1,14 @@
 Control a Linux (GNOME) computer from an iPhone or Android browser.
 
+## New in 0.3.0: the phone as a speaker
+
+On the Media screen, *Play sound on* sends the computer's sound to the phone:
+**Laptop**, **Phone** (the computer is silent) or **Both** (the computer is
+delayed to match the phone, so they sound as one). The phone plays about 70 to
+90 ms behind, which keeps videos in sync. Keep the app open; when it closes, the
+sound goes back to the computer within a few seconds. Needs PipeWire, the
+default on current Fedora, Ubuntu and Debian.
+
 ## Install
 
 Fedora:
